@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Network Security - Sniffing Effects & HTTP Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Tabs Styling */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #0f3a6a;
+            color: white;
+            border-color: #0f3a6a;
+        }
+        .tab-btn.inactive {
+            background-color: white;
+            color: #4b5563;
+            border-color: #d1d5db;
+        }
+        .tab-btn.inactive:hover {
+            background-color: #f3f4f6;
+        }
+
+        /* تنسيق النص القابل للتظليل */
+        .trackable-text {
+            transition: all 0.4s ease;
+            border-radius: 4px;
+            padding: 2px 4px;
+            border-bottom: 2px solid transparent;
+        }
+
+        .trackable-text.active {
+            background-color: #fef08a; /* أصفر */
+            border-bottom: 2px solid #eab308;
+            font-weight: 500;
+            color: #1e3a8a; /* أزرق داكن */
+        }
+
+        .slide-container {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .slide-header { background-color: #3730a3; color: white; }
+        
+        /* Custom Boxes */
+        .box-blue-header { background-color: #6366f1; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-blue-body { background-color: #e0e7ff; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-red-header { background-color: #f87171; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-red-body { background-color: #fee2e2; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-yellow-header { background-color: #fde047; color: #1f2937; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-yellow-body { background-color: #fef9c3; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+
+        .arabic-text {
+            direction: rtl;
+            font-family: 'Segoe UI Arabic', 'Tajawal', Arial, sans-serif;
+        }
+
+        /* SVG Elements Visibility Control */
+        .svg-elem { opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; }
+        
+        /* Tab 1 Steps */
+        #svg-container-1.step-1 .show-s1,
+        #svg-container-1.step-2 .show-s1, #svg-container-1.step-2 .show-s2,
+        #svg-container-1.step-3 .show-s1, #svg-container-1.step-3 .show-s2, #svg-container-1.step-3 .show-s3 { opacity: 1; }
+
+        /* Tab 2 Steps */
+        #svg-container-2.step-1 .show-s1,
+        #svg-container-2.step-2 .show-s1, #svg-container-2.step-2 .show-s2,
+        #svg-container-2.step-3 .show-s1, #svg-container-2.step-3 .show-s2, #svg-container-2.step-3 .show-s3 { opacity: 1; }
+
+        /* Tab 3 Steps */
+        #svg-container-3.step-1 .show-s1,
+        #svg-container-3.step-2 .show-s1, #svg-container-3.step-2 .show-s2,
+        #svg-container-3.step-3 .show-s1, #svg-container-3.step-3 .show-s2, #svg-container-3.step-3 .show-s3 { opacity: 1; }
+
+        /* Tab 4 Steps */
+        #svg-container-4.step-1 .show-s1,
+        #svg-container-4.step-2 .show-s1, #svg-container-4.step-2 .show-s2,
+        #svg-container-4.step-3 .show-s2, #svg-container-4.step-3 .show-s3 { opacity: 1; } /* s1 hidden in s3 */
+
+        /* Animations */
+        @keyframes drift {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(300px); opacity: 0; }
+        }
+        @keyframes revealText {
+            0% { clip-path: inset(0 100% 0 0); }
+            100% { clip-path: inset(0 0 0 0); }
+        }
+        @keyframes pulseAlert {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        @keyframes saveToFile {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(150px, 80px) scale(0.5); opacity: 0; }
+        }
+
+        .anim-drift { animation: drift 3s linear infinite; }
+        .anim-reveal { animation: revealText 1.5s ease-out forwards; }
+        .anim-pulse { animation: pulseAlert 1s infinite; }
+        .anim-save { animation: saveToFile 2s ease-in-out infinite; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-5xl space-y-6">
+
+        <!-- Tabs Navigation -->
+        <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 rtl:space-x-reverse justify-center border-b-2 border-gray-300 pb-4" dir="rtl">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn active px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                8. Protocols Effects
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                9. Protocols (Cont.)
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                10. Demo Diagram
+            </button>
+            <button onclick="switchTab(4)" id="tab-btn-4" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                11. Scenario & Solution
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: The Sniffing Effects on Protocols -->
+        <!-- ========================================== -->
+        <div id="tab-1" class="tab-content active space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    The Sniffing Effects on Protocols
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Red Box -->
+                    <div>
+                        <div class="box-red-header">Important Note</div>
+                        <div class="box-red-body text-lg">
+                            <span id="t1-text-1" class="trackable-text">Protocols such as TCP/IP were never designed with security in mind. They offer little resistance to intruders.</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">Vulnerable Protocols:</h3>
+                        <ul class="list-none space-y-3 pl-2 text-lg">
+                            <li class="flex items-start">
+                                <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                <span id="t1-text-2" class="trackable-text"><strong>HTTP:</strong> Sends information in clear text without encryption</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                <span id="t1-text-3" class="trackable-text"><strong>SMTP:</strong> Used for email; no protection against sniffing</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                <span id="t1-text-4" class="trackable-text"><strong>NNTP:</strong> Data and passwords sent as clear text</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                <span id="t1-text-5" class="trackable-text"><strong>POP:</strong> Used to receive emails; can be trapped</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي</span>
+                    <button id="btn-next-1" onclick="advanceStep(1)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-1" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Network line -->
+                        <line x1="50" y1="110" x2="550" y2="110" stroke="#9ca3af" stroke-width="4"/>
+                        <text x="300" y="160" font-family="Arial" font-size="12" fill="#6b7280" text-anchor="middle">TCP/IP Core (Inherently Insecure)</text>
+
+                        <!-- Step 1: TCP/IP Flaw -->
+                        <g class="svg-elem show-s1">
+                            <rect x="250" y="80" width="100" height="60" rx="5" fill="#fecaca" stroke="#dc2626" stroke-width="2"/>
+                            <text x="300" y="115" font-family="Arial" font-size="14" font-weight="bold" fill="#991b1b" text-anchor="middle">No Security</text>
+                            <!-- Broken Lock -->
+                            <path d="M 285 70 A 15 15 0 0 1 315 70 L 315 80 M 300 70 L 300 80" stroke="#dc2626" stroke-width="3" fill="none"/>
+                            <line x1="280" y1="70" x2="285" y2="70" stroke="#fecaca" stroke-width="4"/> <!-- Break the shackle -->
+                        </g>
+
+                        <!-- Step 2: HTTP & NNTP -->
+                        <g class="svg-elem show-s2">
+                            <!-- Packets drifting with CLEAR TEXT visible -->
+                            <g class="anim-drift" style="animation-delay: 0s;">
+                                <rect x="80" y="60" width="60" height="30" rx="3" fill="#dbeafe" stroke="#3b82f6"/>
+                                <text x="110" y="75" font-family="Arial" font-size="10" font-weight="bold" fill="#1d4ed8" text-anchor="middle">HTTP</text>
+                                <text x="110" y="86" font-family="Courier New" font-size="8" fill="#1e3a8a" text-anchor="middle">user:pass</text>
+                            </g>
+                            
+                            <g class="anim-drift" style="animation-delay: 1.5s;">
+                                <rect x="80" y="130" width="60" height="30" rx="3" fill="#fef08a" stroke="#ca8a04"/>
+                                <text x="110" y="145" font-family="Arial" font-size="10" font-weight="bold" fill="#854d0e" text-anchor="middle">NNTP</text>
+                                <text x="110" y="156" font-family="Courier New" font-size="8" fill="#713f12" text-anchor="middle">data...</text>
+                            </g>
+                        </g>
+
+                        <!-- Step 3: SMTP & POP (Emails) -->
+                        <g class="svg-elem show-s3">
+                            <g class="anim-drift" style="animation-delay: 0.5s;">
+                                <rect x="80" y="20" width="60" height="30" rx="3" fill="#d1fae5" stroke="#059669"/>
+                                <text x="110" y="35" font-family="Arial" font-size="10" font-weight="bold" fill="#047857" text-anchor="middle">SMTP</text>
+                                <text x="110" y="46" font-family="Arial" font-size="8" fill="#064e3b" text-anchor="middle">📧 clear</text>
+                            </g>
+                            <g class="anim-drift" style="animation-delay: 2s;">
+                                <rect x="80" y="170" width="60" height="30" rx="3" fill="#e0e7ff" stroke="#4f46e5"/>
+                                <text x="110" y="185" font-family="Arial" font-size="10" font-weight="bold" fill="#3730a3" text-anchor="middle">POP</text>
+                                <text x="110" y="196" font-family="Arial" font-size="8" fill="#312e81" text-anchor="middle">📧 clear</text>
+                            </g>
+                            
+                            <!-- Sniffer Eye watching all -->
+                            <text x="450" y="115" font-family="Arial" font-size="40" text-anchor="middle">👁️</text>
+                            <text x="450" y="140" font-family="Arial" font-size="10" font-weight="bold" fill="#dc2626" text-anchor="middle">Sniffer</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-1" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Which protocol is specifically mentioned as being used to RECEIVE emails and is vulnerable to being trapped (sniffed)?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) SMTP</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) HTTP</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) POP</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(1, 'C) POP', 'بروتوكول POP يستخدم لاستقبال رسائل البريد الإلكتروني، وبما أنه يرسل البيانات دون تشفير، فهو عرضة للاعتراض (Trapped) والتنصت.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-1" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: Protocols (Continued) -->
+        <!-- ========================================== -->
+        <div id="tab-2" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    The Sniffing Effects on Protocols (Continued)
+                </div>
+                <div class="p-6 space-y-6">
+                    <ul class="list-none space-y-4 pl-2 text-lg">
+                        <li class="flex items-start">
+                            <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                            <span id="t2-text-1" class="trackable-text"><strong>FTP:</strong> All data sent as clear text; no security features</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                            <span id="t2-text-2" class="trackable-text"><strong>IMAP:</strong> Highly vulnerable to sniffing</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                            <span id="t2-text-3" class="trackable-text"><strong>Telnet:</strong> Sends usernames, passwords, keystrokes as clear text</span>
+                        </li>
+                    </ul>
+
+                    <!-- Yellow Box -->
+                    <div class="mt-6">
+                        <div class="box-yellow-header">Note</div>
+                        <div class="box-yellow-body text-lg">
+                            <span id="t2-text-4" class="trackable-text">Sniffers are not limited to live traffic. You can save the capture and review it later.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 2 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي</span>
+                    <button id="btn-next-2" onclick="advanceStep(2)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-2" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        
+                        <!-- Step 1: FTP & IMAP & Telnet clear text -->
+                        <g class="svg-elem show-s1">
+                            <!-- Telnet Keystrokes -->
+                            <rect x="50" y="30" width="80" height="30" rx="4" fill="#fecaca" stroke="#dc2626"/>
+                            <text x="90" y="45" font-family="Arial" font-size="10" font-weight="bold" fill="#991b1b" text-anchor="middle">Telnet</text>
+                            <text x="90" y="56" font-family="Courier New" font-size="10" fill="#7f1d1d" text-anchor="middle">admin:123</text>
+
+                            <!-- FTP files -->
+                            <rect x="50" y="80" width="80" height="30" rx="4" fill="#bfdbfe" stroke="#2563eb"/>
+                            <text x="90" y="95" font-family="Arial" font-size="10" font-weight="bold" fill="#1e40af" text-anchor="middle">FTP</text>
+                            <text x="90" y="106" font-family="Courier New" font-size="10" fill="#1e3a8a" text-anchor="middle">file_data</text>
+                        </g>
+
+                        <!-- Step 2: Saving Capture (PCAP) -->
+                        <g class="svg-elem show-s2">
+                            <!-- Arrow / Sucking into file -->
+                            <path d="M 140 70 Q 200 70 250 120" stroke="#4b5563" stroke-width="3" stroke-dasharray="5,5" fill="none"/>
+                            
+                            <!-- Moving packets to file -->
+                            <rect x="150" y="50" width="20" height="15" fill="#f87171" class="anim-save"/>
+                            <rect x="150" y="80" width="20" height="15" fill="#60a5fa" class="anim-save" style="animation-delay: 1s;"/>
+
+                            <!-- Disk / File -->
+                            <rect x="250" y="120" width="60" height="70" rx="5" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+                            <line x1="260" y1="135" x2="300" y2="135" stroke="#9ca3af" stroke-width="2"/>
+                            <line x1="260" y1="150" x2="300" y2="150" stroke="#9ca3af" stroke-width="2"/>
+                            <text x="280" y="180" font-family="Arial" font-size="12" font-weight="bold" fill="#1f2937" text-anchor="middle">PCAP File</text>
+                            <text x="280" y="110" font-family="Arial" font-size="12" font-weight="bold" fill="#047857" text-anchor="middle">SAVE</text>
+                        </g>
+
+                        <!-- Step 3: Review Later -->
+                        <g class="svg-elem show-s3">
+                            <path d="M 320 150 L 400 150" stroke="#4b5563" stroke-width="3" fill="none"/>
+                            <polygon points="395,145 405,150 395,155" fill="#4b5563"/>
+
+                            <!-- Attacker reviewing later -->
+                            <rect x="420" y="110" width="80" height="60" rx="5" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                            <text x="460" y="135" font-family="Arial" font-size="20" text-anchor="middle">🕵️</text>
+                            <text x="460" y="160" font-family="Arial" font-size="12" font-weight="bold" fill="#854d0e" text-anchor="middle">Review Later</text>
+                            
+                            <!-- Clock Icon -->
+                            <circle cx="530" cy="140" r="15" fill="none" stroke="#4b5563" stroke-width="2"/>
+                            <line x1="530" y1="140" x2="530" y2="130" stroke="#4b5563" stroke-width="2"/>
+                            <line x1="530" y1="140" x2="540" y2="140" stroke="#4b5563" stroke-width="2"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-2" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+             <!-- Quiz Tab 2 -->
+             <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: True or False: Sniffers are only effective for analyzing traffic while it is actively moving across the network (live traffic).</h3>
+                <div class="space-x-4 space-x-reverse flex flex-row-reverse justify-end" dir="ltr">
+                    <label class="inline-flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-4 transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>True</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>False</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(2, 'False', 'خطأ. يمكن لبرامج التنصت حفظ الحزم الملتقطة في ملفات (مثل ملفات PCAP) ليتمكن المهاجم من مراجعتها وتحليلها واستخراج كلمات المرور منها في وقت لاحق براحته.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-2" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: Live Demo (Diagram) -->
+        <!-- ========================================== -->
+        <div id="tab-3" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Live Demo: HTTP Sniffing (Diagram)
+                </div>
+                
+                <!-- Recreation of Demo Flow -->
+                <div class="p-6 bg-white flex flex-col items-center">
+                    
+                    <div class="w-full max-w-3xl bg-gray-50 p-6 rounded-lg border shadow-inner relative flex flex-col">
+                        
+                        <div class="flex justify-between items-start mb-10 relative">
+                            <!-- User Side -->
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="font-bold text-gray-700 mb-2">User</span>
+                                <div class="w-16 h-12 border-4 border-gray-600 rounded-sm"></div>
+                                <div class="w-6 h-2 bg-gray-600 mt-1 rounded-sm"></div>
+                                <div class="mt-4 p-2 bg-yellow-100 border border-yellow-300 text-xs text-center rounded">
+                                    The user communicates with the server using HTTP to send username and password
+                                </div>
+                            </div>
+
+                            <!-- Connection Line -->
+                            <div class="absolute top-10 left-1/4 right-1/4 h-0 border-t-2 border-black flex items-center justify-center">
+                                <span class="bg-gray-50 px-2 text-xs font-bold text-gray-600 -mt-6">HTTP connection</span>
+                                <div class="absolute right-0 -top-1.5 w-3 h-3 border-t-2 border-r-2 border-black transform rotate-45"></div>
+                            </div>
+
+                            <!-- Server Side -->
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="font-bold text-gray-700 mb-2">Server</span>
+                                <div class="w-12 h-16 bg-gray-600 rounded flex flex-col justify-evenly p-1">
+                                    <div class="w-full h-2 bg-white opacity-50"></div>
+                                    <div class="w-full h-2 bg-white opacity-50"></div>
+                                </div>
+                                <div class="mt-4 p-2 bg-yellow-100 border border-yellow-300 text-xs text-center rounded">
+                                    The webpage includes fields for Username and password which their values are being sent by the user
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Attacker / Sniffer Area -->
+                        <div class="flex relative">
+                            <!-- Attacker -->
+                            <div class="w-1/3 flex flex-col items-center relative z-10">
+                                <!-- Line dropping from HTTP connection -->
+                                <div class="absolute -top-16 left-1/2 w-0 h-16 border-l-2 border-black border-dashed"></div>
+                                <div class="absolute -top-2 left-1/2 transform -translate-x-1/2 w-3 h-3 border-b-2 border-l-2 border-black -rotate-45"></div>
+                                
+                                <span class="font-bold text-gray-700 mb-2">Attacker</span>
+                                <div class="w-12 h-10 bg-red-100 border-2 border-red-500 rounded flex items-center justify-center text-xl">👺</div>
+                                
+                                <div class="mt-4 p-2 bg-yellow-100 border border-yellow-300 text-xs text-center rounded relative">
+                                    The attacker captures the traffic and analyses the contained data
+                                    <!-- Arrow from Yellow box to Wireshark -->
+                                    <div class="absolute top-1/2 -right-16 w-16 border-t-2 border-black"></div>
+                                </div>
+                                
+                                <div class="mt-12 p-2 bg-yellow-100 border border-yellow-300 text-xs text-center rounded font-bold">
+                                    Username & password appear to the hacker
+                                </div>
+                            </div>
+
+                            <!-- Wireshark PCAP Window -->
+                            <div class="w-2/3 pl-8">
+                                <div class="text-xs text-gray-500 mb-1 font-bold">PCAP file</div>
+                                <div class="border rounded shadow-sm bg-white overflow-hidden text-[10px] sm:text-xs">
+                                    <div class="bg-gray-200 border-b p-1 text-center font-bold text-gray-700">Wireshark - Follow TCP Stream (tcp.stream eq 10)</div>
+                                    <div class="p-2 font-mono text-red-600 leading-tight">
+                                        POST /authenticate.php HTTP/1.1<br>
+                                        Host: localhost<br>
+                                        User-Agent: Mozilla/5.0...<br>
+                                        Accept: text/html...<br>
+                                        Content-Type: application/x-www-form-urlencoded<br>
+                                        Content-Length: 30<br>
+                                        <br>
+                                        <span class="border-2 border-red-500 bg-red-50 px-1 font-bold inline-block my-1" id="t3-text-1">username=user1&amp;password=123456</span><br>
+                                        <span class="text-blue-600">
+                                            HTTP/1.1 404 Not Found<br>
+                                            Date: Sun...<br>
+                                            Server: Apache/2.4.52 (Ubuntu)<br>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="mt-4 text-xl text-blue-900 font-medium tracking-wide">Figure: HTTP Sniffing Attack</div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">تحريك المخطط خطوة بخطوة</span>
+                    <button id="btn-next-3" onclick="advanceStep(3)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-3" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- User and Server Base -->
+                        <rect x="50" y="30" width="50" height="40" rx="4" fill="#3b82f6"/>
+                        <text x="75" y="55" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">User</text>
+                        
+                        <rect x="500" y="30" width="50" height="50" rx="4" fill="#4b5563"/>
+                        <text x="525" y="60" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Server</text>
+                        
+                        <line x1="100" y1="50" x2="500" y2="50" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5,5"/>
+
+                        <!-- Step 1: User sends Login HTTP -->
+                        <g class="svg-elem show-s1">
+                            <rect x="150" y="40" width="60" height="20" rx="3" fill="#fecaca" stroke="#dc2626"/>
+                            <text x="180" y="54" font-family="Arial" font-size="10" font-weight="bold" fill="#991b1b" text-anchor="middle">HTTP POST</text>
+                            <path d="M 220 50 L 480 50" stroke="#dc2626" stroke-width="2" class="anim-drift"/>
+                        </g>
+
+                        <!-- Step 2: Attacker captures -->
+                        <g class="svg-elem show-s2">
+                            <rect x="270" y="140" width="60" height="50" rx="5" fill="#fca5a5" stroke="#dc2626" stroke-width="2"/>
+                            <text x="300" y="170" font-family="Arial" font-size="20" text-anchor="middle">👺</text>
+                            
+                            <line x1="300" y1="50" x2="300" y2="140" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="295" y="80" width="10" height="15" fill="#ef4444" class="anim-save"/> <!-- Dropping packet -->
+                        </g>
+
+                        <!-- Step 3: Wireshark Analysis -->
+                        <g class="svg-elem show-s3">
+                            <rect x="360" y="110" width="200" height="90" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+                            <rect x="360" y="110" width="200" height="20" fill="#d1d5db"/>
+                            <text x="460" y="124" font-family="Arial" font-size="10" font-weight="bold" fill="#374151" text-anchor="middle">PCAP Analysis</text>
+                            
+                            <text x="370" y="145" font-family="Courier New" font-size="9" fill="#1f2937">POST /login.php HTTP/1.1</text>
+                            <text x="370" y="160" font-family="Courier New" font-size="9" fill="#1f2937">Host: target.com</text>
+                            
+                            <!-- Highlighted stolen creds -->
+                            <rect x="365" y="170" width="160" height="15" fill="#fef08a" class="anim-reveal"/>
+                            <text x="370" y="181" font-family="Courier New" font-size="10" font-weight="bold" fill="#dc2626" class="anim-reveal">user=admin&amp;pass=123</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-3" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: In the provided diagram, why was the attacker able to easily read the string <code>username=user1&password=123456</code> in the PCAP file?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Because the attacker used advanced decryption software.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) Because the user submitted the form over unencrypted HTTP.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) Because the server sent the password back to the user.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(3, 'B', 'تظهر الحقول بوضوح تام (Clear text) لأن الاتصال تم عبر بروتوكول HTTP غير المشفر. أي شخص في مسار الشبكة يمكنه اعتراض الحزمة وقراءة محتواها مباشرة.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-3" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: Scenario & Solution -->
+        <!-- ========================================== -->
+        <div id="tab-4" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Live Demo: HTTP Sniffing (Scenario)
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box -->
+                    <div>
+                        <div class="box-blue-header">Scenario</div>
+                        <div class="box-blue-body text-lg">
+                            <ul class="list-none space-y-3 pl-2">
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t4-text-1" class="trackable-text">Webpage includes username and password fields</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t4-text-2" class="trackable-text">User communicates with server using HTTP</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t4-text-3" class="trackable-text">Attacker captures traffic and analyzes PCAP file</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t4-text-4" class="trackable-text">Username and password appear to the hacker</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Yellow Box (Discussion) -->
+                    <div class="mt-6">
+                        <div class="box-yellow-header">Class Discussion Question</div>
+                        <div class="box-yellow-body text-lg font-medium">
+                            <span id="t4-text-5" class="trackable-text">What techniques do you suggest to protect this connection to avoid such attacks?</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 4 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي (الحل)</span>
+                    <button id="btn-next-4" onclick="advanceStep(4)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-4" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Step 1: Scenario Recap -->
+                        <g class="svg-elem show-s1">
+                            <rect x="150" y="80" width="100" height="40" rx="4" fill="#fecaca" stroke="#dc2626"/>
+                            <text x="200" y="100" font-family="Arial" font-size="12" font-weight="bold" fill="#991b1b" text-anchor="middle">HTTP (Unsecure)</text>
+                            <text x="200" y="115" font-family="Courier New" font-size="10" fill="#7f1d1d" text-anchor="middle">pass=123</text>
+                            
+                            <text x="400" y="100" font-family="Arial" font-size="30" text-anchor="middle">👺</text>
+                            <path d="M 260 100 L 370 100" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,5"/>
+                            <text x="315" y="90" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">Captured!</text>
+                        </g>
+
+                        <!-- Step 2: Applying the Solution (HTTPS) -->
+                        <g class="svg-elem show-s2">
+                            <text x="300" y="40" font-family="Arial" font-size="16" font-weight="bold" fill="#047857" text-anchor="middle">The Solution: Encryption (HTTPS / SSL / TLS)</text>
+                            
+                            <!-- Adding Lock -->
+                            <rect x="250" y="70" width="100" height="60" rx="5" fill="#10b981" stroke="#047857" stroke-width="2"/>
+                            <!-- Lock Icon -->
+                            <path d="M 285 70 A 15 15 0 0 1 315 70 L 315 80 M 285 80 L 315 80 L 315 110 L 285 110 Z" fill="#059669" stroke="#064e3b" stroke-width="2"/>
+                            <text x="300" y="125" font-family="Arial" font-size="14" font-weight="bold" fill="white" text-anchor="middle">HTTPS</text>
+                        </g>
+
+                        <!-- Step 3: Result of the Solution -->
+                        <g class="svg-elem show-s3">
+                            <rect x="150" y="150" width="120" height="30" rx="4" fill="#d1fae5" stroke="#10b981"/>
+                            <text x="210" y="168" font-family="Courier New" font-size="10" font-weight="bold" fill="#047857" text-anchor="middle">Y7$k#p@9qZ!</text>
+                            
+                            <!-- Attacker confused -->
+                            <text x="400" y="170" font-family="Arial" font-size="30" text-anchor="middle">👺</text>
+                            <text x="440" y="150" font-family="Arial" font-size="20" text-anchor="middle">❓</text>
+                            <path d="M 280 165 L 370 165" stroke="#10b981" stroke-width="2" stroke-dasharray="5,5"/>
+                            <text x="325" y="155" font-family="Arial" font-size="10" font-weight="bold" fill="#059669" text-anchor="middle">Gibberish</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-4" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 4 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Based on the class discussion question, what is the standard and most effective technique to protect the login connection?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Hide the password field using HTML type="password".</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) Use passive sniffing instead of active sniffing.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) Encrypt the connection using HTTPS (SSL/TLS).</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(4, 'C', 'استخدام التشفير (HTTPS أو SSL/TLS) هو الحل الأمني القياسي. حتى لو تمكن المهاجم من التقاط الحزم (Sniffing)، فإنه سيرى رموزاً مشفرة لا معنى لها بدلاً من بيانات الدخول الحقيقية.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-4" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data for explanations (Arabic content corresponding to each step)
+        const explanations = {
+            1: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>عيوب في التصميم الأساسي:</strong> بروتوكولات حزمة TCP/IP صُممت في الأصل لضمان 'توصيل' البيانات، ولم تُصمم مع وضع 'الأمان' في الاعتبار، لذا فهي لا تقاوم المتطفلين." },
+                { id: 2, text: "<strong>نص واضح (Clear Text):</strong> بروتوكولات مثل HTTP لتصفح الويب، و NNTP للأخبار، ترسل البيانات كما هي دون أي تشفير. أي شخص يعترضها يمكنه قراءتها فوراً." },
+                { id: 3, text: "<strong>بروتوكولات البريد الإلكتروني:</strong> بروتوكول SMTP (لإرسال البريد) و POP (لاستقبال البريد) كلاهما يرسل الرسائل وحتى كلمات المرور دون حماية، مما يجعلها فريسة سهلة للمتنصتين (Trapped)." }
+            ],
+            2: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>المزيد من البروتوكولات الضعيفة:</strong> بروتوكول FTP لنقل الملفات، وبروتوكول Telnet للتحكم عن بعد؛ كلاهما يرسل كل شيء (بما فيها ضغطات المفاتيح وكلمات المرور) كنص واضح مكشوف." },
+                { id: 2, text: "<strong>الحفظ للتحليل لاحقاً:</strong> المتنصت لا يحتاج لأن يقرأ البيانات في نفس لحظة مرورها (Live traffic). يمكنه ببساطة حفظ كل حركة المرور في ملف (مثل PCAP)..." },
+                { id: 3, text: "<strong>المراجعة (Review later):</strong> ...ثم يقوم بفتح هذا الملف لاحقاً في أي وقت وبراحته، ويستخدم أدوات التحليل لاستخراج أسماء المستخدمين وكلمات المرور المخزنة فيه." }
+            ],
+            3: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>إرسال البيانات:</strong> المستخدم يقوم بإدخال اسمه وكلمة المرور في صفحة الويب، ويضغط إرسال (POST). تنتقل البيانات عبر اتصال HTTP غير آمن." },
+                { id: 2, text: "<strong>الاعتراض:</strong> المهاجم المتواجد على نفس الشبكة يقوم بالتقاط (Capture) هذه الحزم المارة ويسجلها لديه." },
+                { id: 3, text: "<strong>التحليل باستخدام Wireshark:</strong> عندما يفتح المهاجم ملف الـ PCAP ويتتبع مسار الـ TCP، ستظهر له بيانات الدخول (username و password) واضحة تماماً وبدون أي تشفير!" }
+            ],
+            4: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>المشكلة:</strong> كما رأينا في السيناريو، استخدام HTTP العادي يجعل البيانات الحساسة مكشوفة لأي مهاجم يقوم بعملية التنصت (Sniffing)." },
+                { id: 2, text: "<strong>الحل المقترح (التشفير):</strong> الإجابة على سؤال المناقشة هي: يجب حماية الاتصال باستخدام <strong>التشفير</strong>، وذلك بالانتقال من HTTP إلى <strong>HTTPS</strong> (والذي يعتمد على بروتوكولات SSL/TLS)." },
+                { id: 3, text: "<strong>النتيجة:</strong> مع HTTPS، حتى لو تمكن المهاجم من التقاط الحزم، فإنه لن يرى كلمات المرور، بل سيرى طلاسم ورموز مشفرة (Gibberish) لا قيمة لها." }
+            ]
+        };
+
+        const state = {
+            1: { current: 0, total: 3 },
+            2: { current: 0, total: 3 },
+            3: { current: 0, total: 3 },
+            4: { current: 0, total: 3 }
+        };
+
+        function switchTab(tabIndex) {
+            // Update Buttons
+            for(let i=1; i<=4; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if(i === tabIndex) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('inactive');
+                }
+            }
+
+            // Update Content
+            for(let i=1; i<=4; i++) {
+                const content = document.getElementById(`tab-${i}`);
+                if(i === tabIndex) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            }
+        }
+
+        function advanceStep(tabIndex) {
+            let s = state[tabIndex];
+            s.current++;
+            
+            if (s.current > s.total) {
+                s.current = 1; // Reset
+            }
+
+            // Update Button Text
+            const btnText = document.querySelector(`#btn-next-${tabIndex} span`);
+            if (s.current === s.total) {
+                btnText.innerText = 'إعادة الشرح';
+            } else {
+                btnText.innerText = 'الخطوة التالية';
+            }
+
+            // Highlight English Text
+            for(let i=1; i<=s.total; i++) {
+                const textEl = document.getElementById(`t${tabIndex}-text-${i}`);
+                if(textEl) textEl.classList.remove('active');
+            }
+            // For complex slides, highlight logically mapped texts
+            if (tabIndex === 1) {
+                if (s.current === 1) { document.getElementById('t1-text-1').classList.add('active'); }
+                if (s.current === 2) { document.getElementById('t1-text-2').classList.add('active'); document.getElementById('t1-text-4').classList.add('active'); }
+                if (s.current === 3) { document.getElementById('t1-text-3').classList.add('active'); document.getElementById('t1-text-5').classList.add('active'); }
+            } else if (tabIndex === 2) {
+                if (s.current === 1) { document.getElementById('t2-text-1').classList.add('active'); document.getElementById('t2-text-2').classList.add('active'); document.getElementById('t2-text-3').classList.add('active'); }
+                if (s.current === 2) { document.getElementById('t2-text-4').classList.add('active'); }
+                if (s.current === 3) { document.getElementById('t2-text-4').classList.add('active'); }
+            } else if (tabIndex === 3) {
+                 if (s.current === 3) { document.getElementById('t3-text-1').classList.add('active'); }
+            } else if (tabIndex === 4) {
+                 if (s.current === 1) { document.getElementById('t4-text-1').classList.add('active'); document.getElementById('t4-text-2').classList.add('active'); document.getElementById('t4-text-3').classList.add('active'); document.getElementById('t4-text-4').classList.add('active'); }
+                 if (s.current === 2) { document.getElementById('t4-text-5').classList.add('active'); }
+                 if (s.current === 3) { document.getElementById('t4-text-5').classList.add('active'); }
+            }
+
+            // Update Arabic Text
+            const expBox = document.getElementById(`exp-${tabIndex}`);
+            expBox.style.opacity = 0;
+            setTimeout(() => {
+                expBox.innerHTML = explanations[tabIndex][s.current].text;
+                expBox.style.opacity = 1;
+            }, 300);
+
+            // Update SVG Classes
+            const svgContainer = document.getElementById(`svg-container-${tabIndex}`);
+            svgContainer.className = `w-full h-56 bg-gray-50 flex justify-center items-center relative border-b transition-all duration-500 step-${s.current}`;
+        }
+
+        function checkQuiz(tabIndex, correctValue, explanation) {
+            const selected = document.querySelector(`input[name="q${tabIndex}"]:checked`);
+            const feedbackBox = document.getElementById(`feed-${tabIndex}`);
+            
+            if (!selected) {
+                alert("الرجاء اختيار إجابة أولاً.");
+                return;
+            }
+
+            feedbackBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (selected.value === 'correct') {
+                feedbackBox.classList.add('bg-green-100', 'text-green-800');
+                feedbackBox.innerHTML = `<strong>إجابة صحيحة! 🎉</strong><br>الإجابة النموذجية: <strong>${correctValue}</strong>.<br>${explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800');
+                feedbackBox.innerHTML = `<strong>إجابة خاطئة.</strong><br>الرجاء المحاولة مرة أخرى وتذكر المفاهيم المذكورة في الشرح التفاعلي.`;
+            }
+        }
+    </script>
+</body>
+</html>

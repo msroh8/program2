@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Network Security - Sniffing Types & MitM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Tabs Styling */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #0f3a6a;
+            color: white;
+            border-color: #0f3a6a;
+        }
+        .tab-btn.inactive {
+            background-color: white;
+            color: #4b5563;
+            border-color: #d1d5db;
+        }
+        .tab-btn.inactive:hover {
+            background-color: #f3f4f6;
+        }
+
+        /* تنسيق النص القابل للتظليل */
+        .trackable-text {
+            transition: all 0.4s ease;
+            border-radius: 4px;
+            padding: 2px 4px;
+            border-bottom: 2px solid transparent;
+        }
+
+        .trackable-text.active {
+            background-color: #fef08a; /* أصفر */
+            border-bottom: 2px solid #eab308;
+            font-weight: 500;
+            color: #1e3a8a; /* أزرق داكن */
+        }
+
+        .slide-container {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .slide-header { background-color: #3730a3; color: white; }
+        
+        /* Custom Boxes to match the presentation */
+        .box-blue-header { background-color: #6366f1; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-blue-body { background-color: #e0e7ff; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-red-header { background-color: #f87171; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-red-body { background-color: #fee2e2; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-yellow-header { background-color: #fde047; color: #1f2937; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-yellow-body { background-color: #fef9c3; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+
+        .arabic-text {
+            direction: rtl;
+            font-family: 'Segoe UI Arabic', 'Tajawal', Arial, sans-serif;
+        }
+
+        /* SVG Elements Visibility Control */
+        .svg-elem { opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; }
+        
+        /* Tab 1 Steps */
+        #svg-container-1.step-1 .show-s1,
+        #svg-container-1.step-2 .show-s1, #svg-container-1.step-2 .show-s2,
+        #svg-container-1.step-3 .show-s1, #svg-container-1.step-3 .show-s2, #svg-container-1.step-3 .show-s3 { opacity: 1; }
+
+        /* Tab 2 Steps */
+        #svg-container-2.step-1 .show-s1,
+        #svg-container-2.step-2 .show-s1, #svg-container-2.step-2 .show-s2,
+        #svg-container-2.step-3 .show-s1, #svg-container-2.step-3 .show-s2, #svg-container-2.step-3 .show-s3,
+        #svg-container-2.step-4 .show-s1, #svg-container-2.step-4 .show-s2, #svg-container-2.step-4 .show-s3, #svg-container-2.step-4 .show-s4 { opacity: 1; }
+
+        /* Tab 3 Steps */
+        #svg-container-3.step-1 .show-s1,
+        #svg-container-3.step-2 .show-s1, #svg-container-3.step-2 .show-s2,
+        #svg-container-3.step-3 .show-s1, #svg-container-3.step-3 .show-s2, #svg-container-3.step-3 .show-s3 { opacity: 1; }
+
+        /* Tab 4 Steps */
+        #svg-container-4.step-1 .show-s1,
+        #svg-container-4.step-2 .show-s1, #svg-container-4.step-2 .show-s2,
+        #svg-container-4.step-3 .show-s1, #svg-container-4.step-3 .show-s2, #svg-container-4.step-3 .show-s3 { opacity: 1; }
+
+        /* Animations */
+        @keyframes hubBroadcast {
+            0% { transform: translate(0, 0); opacity: 1; }
+            50% { transform: translate(0, 0); opacity: 1; } /* wait at hub */
+            100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+        @keyframes directRoute {
+            0% { transform: translate(0,0); opacity: 1;}
+            100% { transform: translate(260px,0); opacity: 0;}
+        }
+        @keyframes floodAttack {
+            0% { transform: translate(0,0); opacity: 1; }
+            100% { transform: translate(-150px, -80px); opacity: 0; }
+        }
+        @keyframes brokenLine {
+            0% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: 20; }
+        }
+        @keyframes popUp {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .anim-hub { animation: hubBroadcast 2s linear infinite; }
+        .anim-direct { animation: directRoute 1.5s linear infinite; }
+        .anim-flood { animation: floodAttack 0.3s linear infinite; }
+        .anim-dashed { animation: brokenLine 1s linear infinite; }
+        .anim-pop { animation: popUp 0.5s ease-out forwards; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-5xl space-y-6">
+
+        <!-- Tabs Navigation -->
+        <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 rtl:space-x-reverse justify-center border-b-2 border-gray-300 pb-4" dir="rtl">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn active px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                4. Passive Sniffing
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                5. Active Sniffing
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                6. MitM (Diagram)
+            </button>
+            <button onclick="switchTab(4)" id="tab-btn-4" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                7. MitM (Definition)
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: Passive Sniffing -->
+        <!-- ========================================== -->
+        <div id="tab-1" class="tab-content active space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Types of Sniffing: Passive Sniffing
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box -->
+                    <div>
+                        <div class="box-blue-header">Passive Sniffing</div>
+                        <div class="box-blue-body text-lg">
+                            <ul class="list-none space-y-3 pl-2">
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t1-text-1" class="trackable-text">Traffic is locked but <strong>not altered</strong> in any way</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t1-text-2" class="trackable-text">Allows <strong>listening only</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t1-text-3" class="trackable-text">Works with <strong>Hub devices</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t1-text-4" class="trackable-text">On a hub, traffic is sent to <strong>all ports</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t1-text-5" class="trackable-text">All hosts on the network can see the traffic</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Red Box -->
+                    <div>
+                        <div class="box-red-header">Limitation</div>
+                        <div class="box-red-body text-lg leading-relaxed">
+                            <span id="t1-text-6" class="trackable-text">Hubs are almost obsolete. Most modern networks use switches, so passive sniffing is no longer effective.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي</span>
+                    <button id="btn-next-1" onclick="advanceStep(1)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-1" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Network Hub Setup -->
+                        <rect x="260" y="80" width="80" height="60" rx="10" fill="#9ca3af" stroke="#4b5563" stroke-width="3"/>
+                        <text x="300" y="115" font-family="Arial" font-size="14" font-weight="bold" fill="white" text-anchor="middle">HUB</text>
+
+                        <!-- PCs -->
+                        <!-- PC 1 (Sender) -->
+                        <rect x="50" y="20" width="50" height="40" rx="4" fill="#3b82f6"/>
+                        <text x="75" y="45" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Sender</text>
+                        <line x1="100" y1="40" x2="260" y2="90" stroke="#6b7280" stroke-width="3"/>
+
+                        <!-- PC 2 (Receiver) -->
+                        <rect x="500" y="20" width="50" height="40" rx="4" fill="#10b981"/>
+                        <text x="525" y="45" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Target</text>
+                        <line x1="500" y1="40" x2="340" y2="90" stroke="#6b7280" stroke-width="3"/>
+
+                        <!-- Attacker (Passive Sniffer) -->
+                        <rect x="275" y="170" width="50" height="40" rx="4" fill="#ef4444"/>
+                        <text x="300" y="195" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Sniffer</text>
+                        <line x1="300" y1="170" x2="300" y2="140" stroke="#6b7280" stroke-width="3"/>
+
+                        <!-- Step 1: Listening Only & Hub behavior -->
+                        <g class="svg-elem show-s1">
+                            <!-- Packet travels from Sender to Hub -->
+                            <rect x="100" y="30" width="15" height="10" fill="#3b82f6" class="anim-hub" style="--tx: 150px; --ty: 50px; animation-duration: 2s;"/>
+                            <text x="300" y="20" font-family="Arial" font-size="12" font-weight="bold" fill="#4b5563" text-anchor="middle">Packet sent to ALL ports</text>
+                        </g>
+
+                        <!-- Step 2: Sent to all ports (Broadcast) -->
+                        <g class="svg-elem show-s2">
+                            <!-- Packets from Hub to Target and Sniffer -->
+                            <rect x="280" y="100" width="15" height="10" fill="#fca5a5" class="anim-hub" style="--tx: 180px; --ty: -50px; animation-duration: 2s; animation-delay: 1s;"/>
+                            <rect x="290" y="120" width="15" height="10" fill="#fca5a5" class="anim-hub" style="--tx: 0px; --ty: 50px; animation-duration: 2s; animation-delay: 1s;"/>
+                            <text x="400" y="180" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">Listening Only (No Alteration)</text>
+                        </g>
+
+                        <!-- Step 3: Limitation (Obsolete) -->
+                        <g class="svg-elem show-s3">
+                            <line x1="240" y1="60" x2="360" y2="140" stroke="#991b1b" stroke-width="6"/>
+                            <line x1="360" y1="60" x2="240" y2="140" stroke="#991b1b" stroke-width="6"/>
+                            <text x="140" y="150" font-family="Arial" font-size="16" font-weight="bold" fill="#991b1b" text-anchor="middle" transform="rotate(-20 140 150)">OBSOLETE!</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-1" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Why is passive sniffing considered mostly ineffective in modern networks?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Because traffic is always encrypted.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) Because modern networks use switches instead of hubs.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) Because passive sniffing alerts the firewall immediately.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(1, 'B', 'التنصت السلبي يعتمد على أجهزة Hubs القديمة التي تبث البيانات لجميع المنافذ. الشبكات الحديثة تستخدم المحولات (Switches) التي ترسل البيانات للهدف فقط، مما يجعل هذا النوع غير فعال.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-1" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: Active Sniffing -->
+        <!-- ========================================== -->
+        <div id="tab-2" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Types of Sniffing: Active Sniffing
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box -->
+                    <div>
+                        <div class="box-blue-header">Active Sniffing</div>
+                        <div class="box-blue-body text-lg">
+                            <ul class="list-none space-y-3 pl-2">
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t2-text-1" class="trackable-text">Traffic is locked, monitored, and <strong>may be altered</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t2-text-2" class="trackable-text">Used to sniff <strong>switch-based networks</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t2-text-3" class="trackable-text">Involves injecting ARP packets to flood switch CAM table</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-blue-900 mr-2 text-2xl leading-none">•</span>
+                                    <span id="t2-text-4" class="trackable-text">CAM tracks which host is connected to which port</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Yellow Box -->
+                    <div>
+                        <div class="box-yellow-header">Active Sniffing Techniques</div>
+                        <div class="box-yellow-body text-lg">
+                            <ul class="list-none space-y-2 pl-2">
+                                <li class="flex items-center"><span class="text-green-600 mr-2 text-xl">●</span><span id="t2-text-5" class="trackable-text">MAC Flooding</span></li>
+                                <li class="flex items-center"><span class="text-green-600 mr-2 text-xl">●</span><span id="t2-text-6" class="trackable-text">DHCP Attacks</span></li>
+                                <li class="flex items-center"><span class="text-green-600 mr-2 text-xl">●</span><span id="t2-text-7" class="trackable-text">DNS Poisoning</span></li>
+                                <li class="flex items-center"><span class="text-green-600 mr-2 text-xl">●</span><span id="t2-text-8" class="trackable-text">Spoofing Attacks</span></li>
+                                <li class="flex items-center"><span class="text-green-600 mr-2 text-xl">●</span><span id="t2-text-9" class="trackable-text">ARP Poisoning</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 2 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي</span>
+                    <button id="btn-next-2" onclick="advanceStep(2)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-2" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Network Switch Setup -->
+                        <rect x="230" y="80" width="140" height="70" rx="5" fill="#4b5563"/>
+                        <text x="300" y="105" font-family="Arial" font-size="14" font-weight="bold" fill="white" text-anchor="middle">SWITCH</text>
+                        <!-- CAM Table inside switch -->
+                        <rect x="240" y="115" width="120" height="30" fill="#fef08a"/>
+                        <text x="300" y="135" font-family="Courier New" font-size="10" font-weight="bold" fill="#854d0e" text-anchor="middle">CAM Table</text>
+
+                        <!-- Devices -->
+                        <rect x="30" y="80" width="60" height="50" rx="4" fill="#3b82f6"/>
+                        <text x="60" y="105" font-family="Arial" font-size="12" fill="white" text-anchor="middle">Sender</text>
+                        <line x1="90" y1="105" x2="230" y2="105" stroke="#9ca3af" stroke-width="3"/>
+
+                        <rect x="510" y="80" width="60" height="50" rx="4" fill="#10b981"/>
+                        <text x="540" y="105" font-family="Arial" font-size="12" fill="white" text-anchor="middle">Target</text>
+                        <line x1="370" y1="105" x2="510" y2="105" stroke="#9ca3af" stroke-width="3"/>
+
+                        <rect x="270" y="10" width="60" height="40" rx="4" fill="#ef4444"/>
+                        <text x="300" y="35" font-family="Arial" font-size="12" fill="white" text-anchor="middle">Attacker</text>
+                        <line x1="300" y1="50" x2="300" y2="80" stroke="#9ca3af" stroke-width="3"/>
+
+                        <!-- Step 1: Normal Switch Behavior (Direct Routing) -->
+                        <g class="svg-elem show-s1">
+                            <rect x="110" y="95" width="20" height="15" fill="#3b82f6" class="anim-direct"/>
+                            <text x="300" y="165" font-family="Arial" font-size="12" font-weight="bold" fill="#059669" text-anchor="middle">Normal: Direct Routing (Secure)</text>
+                        </g>
+
+                        <!-- Step 2: Injecting ARP / MAC Flooding -->
+                        <g class="svg-elem show-s2">
+                            <!-- Flooding particles from attacker to switch -->
+                            <circle cx="295" cy="65" r="4" fill="#ef4444" class="anim-flood" style="animation-delay: 0.1s"/>
+                            <circle cx="305" cy="65" r="4" fill="#ef4444" class="anim-flood" style="animation-delay: 0.2s"/>
+                            <circle cx="290" cy="70" r="4" fill="#ef4444" class="anim-flood" style="animation-delay: 0.0s"/>
+                            <circle cx="310" cy="70" r="4" fill="#ef4444" class="anim-flood" style="animation-delay: 0.15s"/>
+                            <text x="400" y="30" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">MAC Flooding (Injecting ARP)</text>
+                        </g>
+
+                        <!-- Step 3: CAM Table Overflows -->
+                        <g class="svg-elem show-s3">
+                            <rect x="240" y="115" width="120" height="30" fill="#fca5a5" stroke="#ef4444" stroke-width="2"/>
+                            <text x="300" y="135" font-family="Courier New" font-size="12" font-weight="bold" fill="#991b1b" text-anchor="middle">CAM FULL!</text>
+                            <text x="440" y="165" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">Switch fails open -> acts like a Hub</text>
+                        </g>
+
+                        <!-- Step 4: Traffic altered/monitored -->
+                        <g class="svg-elem show-s4">
+                            <!-- Packet broadcasts everywhere including attacker -->
+                            <rect x="290" y="60" width="15" height="10" fill="#fca5a5"/>
+                            <rect x="400" y="95" width="15" height="10" fill="#3b82f6"/>
+                            <text x="150" y="180" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">Attacker captures & alters data!</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-2" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+             <!-- Quiz Tab 2 -->
+             <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: What is the primary goal of injecting thousands of fake ARP packets (MAC Flooding) into a switch?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) To increase the network speed.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) To flood the CAM table, forcing the switch to act like a hub.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) To encrypt the traffic automatically.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(2, 'B', 'الهدف من الهجوم هو ملء ذاكرة المحول (CAM Table) بعناوين وهمية. عندما تمتلئ الذاكرة، يفشل المحول في توجيه البيانات بشكل صحيح ويتحول للعمل كـ Hub (يبث البيانات للجميع)، مما يسمح للمهاجم بالتنصت.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-2" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: Man-in-the-Middle (Diagram) -->
+        <!-- ========================================== -->
+        <div id="tab-3" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Man-in-the-Middle (MitM) Attacks - Diagram
+                </div>
+                
+                <!-- Recreation of the static diagram using HTML/CSS Flexbox -->
+                <div class="p-6 bg-white flex flex-col items-center">
+                    <div class="relative w-full max-w-2xl h-64 border rounded-lg bg-gray-50 flex justify-between items-center px-12 pt-8 pb-16">
+                        
+                        <!-- User Side -->
+                        <div class="flex flex-col items-center z-10">
+                            <span class="font-bold text-blue-900 mb-2">User</span>
+                            <!-- Desktop Icon -->
+                            <div class="w-16 h-12 border-4 border-blue-400 rounded-sm"></div>
+                            <div class="w-4 h-4 bg-blue-400 mx-auto"></div>
+                            <div class="w-10 h-2 bg-blue-400 rounded-sm"></div>
+                        </div>
+
+                        <!-- Web Server Side -->
+                        <div class="flex flex-col items-center z-10">
+                            <span class="font-bold text-blue-900 mb-2">Web server</span>
+                            <!-- Server Icon -->
+                            <div class="w-16 h-20 bg-blue-500 rounded-md flex flex-col justify-evenly p-1">
+                                <div class="w-full h-4 bg-white opacity-20 rounded-sm"></div>
+                                <div class="w-full h-4 bg-white opacity-20 rounded-sm"></div>
+                                <div class="w-full h-4 bg-white opacity-20 rounded-sm"></div>
+                            </div>
+                        </div>
+
+                        <!-- Original Connection Line (Broken) -->
+                        <div class="absolute top-20 left-32 right-32 flex justify-center items-center">
+                            <div class="w-full border-t-4 border-blue-400 border-dashed relative">
+                                <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-gray-400 text-white text-xs px-2 py-1 rounded-full whitespace-nowrap">Original Connection</div>
+                                <!-- Red X -->
+                                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-red-600 font-bold text-2xl">×</div>
+                                <!-- Arrows -->
+                                <div class="absolute -top-2 -left-1 text-blue-400 text-xl font-bold">‹</div>
+                                <div class="absolute -top-2 -right-1 text-blue-400 text-xl font-bold">›</div>
+                            </div>
+                        </div>
+
+                        <!-- Hacker / MitM -->
+                        <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex flex-col items-center z-10">
+                            <div class="bg-red-600 text-white text-xs px-2 py-1 rounded-full mb-2 whitespace-nowrap font-bold shadow-md">New Connection</div>
+                            <!-- Mask Icon -->
+                            <div class="w-12 h-14 bg-red-700 rounded-lg flex justify-center items-center text-white text-3xl shadow-lg border-2 border-red-800">👺</div>
+                            <span class="font-bold text-red-800 mt-2">Man in the Middle</span>
+                        </div>
+
+                        <!-- New Connection Lines (Curved Arrows) -->
+                        <svg class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 5;">
+                            <!-- User to Hacker -->
+                            <path d="M 100 130 Q 100 200 280 200" fill="none" stroke="#dc2626" stroke-width="3" />
+                            <polygon points="275,195 285,200 275,205" fill="#dc2626" />
+                            
+                            <!-- Hacker to Server -->
+                            <path d="M 500 130 Q 500 200 360 200" fill="none" stroke="#dc2626" stroke-width="3" />
+                            <polygon points="365,195 355,200 365,205" fill="#dc2626" />
+                        </svg>
+
+                    </div>
+                    <div class="mt-4 text-xl text-blue-900 font-medium tracking-wide">Figure: Man-in-the-Middle Attack</div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">تحريك المخطط خطوة بخطوة</span>
+                    <button id="btn-next-3" onclick="advanceStep(3)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-3" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- User -->
+                        <rect x="50" y="40" width="60" height="50" rx="4" fill="#3b82f6"/>
+                        <text x="80" y="68" font-family="Arial" font-size="12" fill="white" font-weight="bold" text-anchor="middle">User</text>
+
+                        <!-- Server -->
+                        <rect x="490" y="40" width="60" height="70" rx="4" fill="#0ea5e9"/>
+                        <text x="520" y="78" font-family="Arial" font-size="12" fill="white" font-weight="bold" text-anchor="middle">Server</text>
+
+                        <!-- Step 1: Original Connection -->
+                        <g class="svg-elem show-s1">
+                            <path d="M 120 65 L 480 65" stroke="#3b82f6" stroke-width="4" stroke-dasharray="10,5" class="anim-dashed"/>
+                            <rect x="250" y="30" width="120" height="20" rx="10" fill="#9ca3af"/>
+                            <text x="310" y="44" font-family="Arial" font-size="10" fill="white" text-anchor="middle">Original Connection</text>
+                            <text x="300" y="160" font-family="Arial" font-size="14" font-weight="bold" fill="#047857" text-anchor="middle">Normal Direct Communication</text>
+                        </g>
+
+                        <!-- Step 2: Connection Broken & MitM inserted -->
+                        <g class="svg-elem show-s2 show-s3">
+                            <path d="M 120 65 L 480 65" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5,5"/>
+                            <text x="300" y="75" font-family="Arial" font-size="30" font-weight="bold" fill="#dc2626" text-anchor="middle">×</text>
+                            
+                            <!-- Hacker -->
+                            <rect x="270" y="130" width="60" height="60" rx="10" fill="#dc2626"/>
+                            <text x="300" y="168" font-family="Arial" font-size="24" fill="white" text-anchor="middle">👺</text>
+                            <text x="300" y="210" font-family="Arial" font-size="12" font-weight="bold" fill="#991b1b" text-anchor="middle">Man in the Middle</text>
+                        </g>
+
+                        <!-- Step 3: New Connection Routed -->
+                        <g class="svg-elem show-s3">
+                            <rect x="250" y="100" width="100" height="20" rx="10" fill="#dc2626"/>
+                            <text x="300" y="114" font-family="Arial" font-size="10" font-weight="bold" fill="white" text-anchor="middle">New Connection</text>
+                            
+                            <!-- Red routing lines -->
+                            <path d="M 80 90 L 80 160 L 260 160" stroke="#dc2626" stroke-width="3" fill="none"/>
+                            <polygon points="255,155 265,160 255,165" fill="#dc2626"/>
+                            
+                            <path d="M 520 110 L 520 160 L 340 160" stroke="#dc2626" stroke-width="3" fill="none"/>
+                            <polygon points="345,155 335,160 345,165" fill="#dc2626"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-3" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: In a Man-in-the-Middle (MitM) attack, the user is usually aware that their traffic is being intercepted by a third party.</h3>
+                <div class="space-x-4 space-x-reverse flex flex-row-reverse justify-end" dir="ltr">
+                    <label class="inline-flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-4 transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>True</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>False</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(3, 'False', 'خطأ. خطورة هجوم الوسيط تكمن في أن المهاجم يوهم الطرفين (المستخدم والخادم) بأنهما متصلان ببعضهما مباشرة بشكل طبيعي، بحيث تمر البيانات عبره دون علمهم (شفافية التطفل).')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-3" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: Man-in-the-Middle (Definition) -->
+        <!-- ========================================== -->
+        <div id="tab-4" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Man-in-the-Middle (MitM) Attacks - Definition
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box -->
+                    <div>
+                        <div class="box-blue-header">Definition</div>
+                        <div class="box-blue-body text-lg leading-relaxed">
+                            <span id="t4-text-1" class="trackable-text">MitM attacks happen when traffic between two parties is observed or manipulated by an unknown third party.</span>
+                        </div>
+                    </div>
+
+                    <!-- Bullet Points -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-lg mt-4 pl-4">
+                        <ul class="list-none space-y-3">
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-2" class="trackable-text font-medium">IP Spoofing</span></li>
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-3" class="trackable-text font-medium">DNS Spoofing</span></li>
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-4" class="trackable-text font-medium">HTTPS Spoofing</span></li>
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-5" class="trackable-text font-medium">SSL Hijacking</span></li>
+                        </ul>
+                        <ul class="list-none space-y-3">
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-6" class="trackable-text font-medium">Email Hijacking</span></li>
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-7" class="trackable-text font-medium">Wi-Fi Eavesdropping</span></li>
+                            <li class="flex items-center"><span class="text-blue-900 mr-2 text-2xl">•</span><span id="t4-text-8" class="trackable-text font-medium">Cookie Theft</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 4 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي لأساليب الهجوم</span>
+                    <button id="btn-next-4" onclick="advanceStep(4)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-4" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Base MitM Setup -->
+                        <rect x="260" y="80" width="80" height="60" rx="10" fill="#dc2626"/>
+                        <text x="300" y="115" font-family="Arial" font-size="20" fill="white" text-anchor="middle">👺</text>
+
+                        <!-- Step 1: Spoofing (IP, DNS, HTTPS) -->
+                        <g class="svg-elem show-s1">
+                            <rect x="80" y="20" width="120" height="40" rx="5" fill="#3b82f6" class="anim-pop"/>
+                            <text x="140" y="45" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle" class="anim-pop">Fake IP / DNS</text>
+                            <path d="M 140 60 L 260 90" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4,2"/>
+                            
+                            <text x="300" y="160" font-family="Arial" font-size="14" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Spoofing (Deception)</text>
+                        </g>
+
+                        <!-- Step 2: Hijacking (SSL, Email) -->
+                        <g class="svg-elem show-s2">
+                            <rect x="400" y="20" width="120" height="40" rx="5" fill="#10b981" class="anim-pop"/>
+                            <text x="460" y="45" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle" class="anim-pop">Broken SSL 🔓</text>
+                            <path d="M 460 60 L 340 90" stroke="#10b981" stroke-width="2" stroke-dasharray="4,2"/>
+                            
+                            <text x="300" y="160" font-family="Arial" font-size="14" font-weight="bold" fill="#047857" text-anchor="middle">Hijacking (Taking Control)</text>
+                        </g>
+
+                        <!-- Step 3: Theft & Eavesdropping -->
+                        <g class="svg-elem show-s3">
+                            <rect x="240" y="10" width="120" height="40" rx="5" fill="#f59e0b" class="anim-pop"/>
+                            <text x="300" y="35" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle" class="anim-pop">Stolen Cookie 🍪</text>
+                            <path d="M 300 50 L 300 80" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,2"/>
+                            
+                            <text x="300" y="160" font-family="Arial" font-size="14" font-weight="bold" fill="#b45309" text-anchor="middle">Eavesdropping & Theft</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-4" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 4 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Which of the following attacks is classified as a technique for a Man-in-the-Middle (MitM) attack?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Port Scanning</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) Ping Sweep</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) Cookie Theft</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(4, 'C) Cookie Theft', 'سرقة ملفات تعريف الارتباط (Cookie Theft) وكذلك الـ Spoofing و الـ Hijacking هي تقنيات أساسية يستخدمها المهاجم (الوسيط) لاعتراض الجلسات والتلاعب بالبيانات.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-4" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data for explanations (Arabic content corresponding to each step)
+        const explanations = {
+            1: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>التنصت السلبي (Passive Sniffing):</strong> سمي سلبياً لأن المهاجم لا يتفاعل مع الشبكة، بل يستمع فقط (Listening only) دون أي محاولة لتغيير أو التلاعب بالبيانات المارة." },
+                { id: 2, text: "<strong>أجهزة Hubs:</strong> هذا النوع من التنصت كان فعالاً مع أجهزة الموزعات القديمة (Hubs). الـ Hub لا يوجه البيانات للهدف المخصص، بل ينسخها ويبثها (Broadcast) لكل الأجهزة المتصلة، مما يمكن المهاجم من التقاطها بسهولة." },
+                { id: 3, text: "<strong>القيود والتقادم (Limitation):</strong> هذه الطريقة لم تعد فعالة اليوم (Obsolete) لأن الشبكات الحديثة تستخدم المحولات (Switches) التي توجه البيانات بذكاء للمستلم المعني فقط بدلاً من بثها للجميع." }
+            ],
+            2: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>التوجيه المباشر في المحولات (Switches):</strong> في الوضع الطبيعي، المحول يرسل الحزمة مباشرة من المرسل إلى الهدف بناءً على العناوين المخزنة في ذاكرته (CAM Table)، مما يمنع الآخرين من التنصت." },
+                { id: 2, text: "<strong>الهجوم والإغراق (Flooding):</strong> في التنصت الإيجابي (Active)، يتدخل المهاجم ويرسل آلاف الحزم الوهمية (MAC Flooding/ARP) لإغراق المحول وإرباكه." },
+                { id: 3, text: "<strong>امتلاء الذاكرة (CAM FULL):</strong> عندما تمتلئ الذاكرة (CAM Table)، يفشل المحول في وظيفة التوجيه الآمن، ويضطر كإجراء احتياطي للعمل كـ Hub قديم؛ أي يبث كل البيانات لكل المنافذ لتفادي سقوط الشبكة." },
+                { id: 4, text: "<strong>التنصت والتلاعب:</strong> الآن تصل كل بيانات الشبكة للمهاجم! في هذا النوع، المهاجم لا يستمع فقط، بل قد يقوم بالتلاعب وتغيير محتوى البيانات (May be altered) أثناء مرورها." }
+            ],
+            3: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>الاتصال الطبيعي (Original Connection):</strong> في الوضع الآمن، يتصل المستخدم (User) مباشرة بالخادم (Web server) لتبادل البيانات." },
+                { id: 2, text: "<strong>اختراق الاتصال:</strong> ينجح المهاجم (الوسيط - MitM) في كسر هذا الاتصال المباشر وإقحام نفسه في المنتصف بطريقة خفية دون أن يلاحظ الطرفان." },
+                { id: 3, text: "<strong>الاتصال الجديد (New Connection):</strong> تصبح كل الطلبات من المستخدم تذهب للمهاجم، والمهاجم يعيد توجيهها للخادم، والعكس صحيح. المهاجم هنا يقرأ ويتلاعب بكل شيء يمر بينهما!" }
+            ],
+            4: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>عمليات الانتحال (Spoofing):</strong> يقوم المهاجم بتزييف هويته، مثل انتحال عنوان IP (IP Spoofing) أو تزوير سجلات DNS ليقوم بتوجيه المستخدمين لموقعه المزيف بدلاً من الموقع الحقيقي." },
+                { id: 2, text: "<strong>عمليات الاختطاف (Hijacking):</strong> يقوم المهاجم باختطاف الجلسات الآمنة؛ مثلاً يجبر الاتصال على التحول من آمن (HTTPS) إلى غير آمن (SSL Hijacking) ليتمكن من قراءة البيانات." },
+                { id: 3, text: "<strong>التنصت والسرقة (Eavesdropping & Theft):</strong> التقاط البيانات الحساسة المارة عبر شبكات الواي فاي غير المشفرة، أو سرقة ملفات الارتباط (Cookie Theft) لاختراق حسابات المستخدمين دون الحاجة لكلمة المرور." }
+            ]
+        };
+
+        const state = {
+            1: { current: 0, total: 3 },
+            2: { current: 0, total: 4 },
+            3: { current: 0, total: 3 },
+            4: { current: 0, total: 3 }
+        };
+
+        function switchTab(tabIndex) {
+            // Update Buttons
+            for(let i=1; i<=4; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if(i === tabIndex) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('inactive');
+                }
+            }
+
+            // Update Content
+            for(let i=1; i<=4; i++) {
+                const content = document.getElementById(`tab-${i}`);
+                if(i === tabIndex) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            }
+        }
+
+        function advanceStep(tabIndex) {
+            let s = state[tabIndex];
+            s.current++;
+            
+            if (s.current > s.total) {
+                s.current = 1; // Reset
+            }
+
+            // Update Button Text
+            const btnText = document.querySelector(`#btn-next-${tabIndex} span`);
+            if (s.current === s.total) {
+                btnText.innerText = 'إعادة الشرح';
+            } else {
+                btnText.innerText = 'الخطوة التالية';
+            }
+
+            // Highlight English Text
+            for(let i=1; i<=s.total; i++) {
+                // There might be multiple text elements tracked per slide, handle generalized classes
+                const textEl = document.getElementById(`t${tabIndex}-text-${i}`);
+                if(textEl) textEl.classList.remove('active');
+            }
+            // For complex slides, highlight logically mapped texts
+            if (tabIndex === 1) {
+                if (s.current === 1) { document.getElementById('t1-text-1').classList.add('active'); document.getElementById('t1-text-2').classList.add('active'); }
+                if (s.current === 2) { document.getElementById('t1-text-3').classList.add('active'); document.getElementById('t1-text-4').classList.add('active'); document.getElementById('t1-text-5').classList.add('active');}
+                if (s.current === 3) { document.getElementById('t1-text-6').classList.add('active'); }
+            } else if (tabIndex === 2) {
+                if (s.current === 1) { document.getElementById('t2-text-2').classList.add('active'); document.getElementById('t2-text-4').classList.add('active'); }
+                if (s.current === 2) { document.getElementById('t2-text-3').classList.add('active'); document.getElementById('t2-text-5').classList.add('active'); }
+                if (s.current === 3) { document.getElementById('t2-text-3').classList.add('active'); }
+                if (s.current === 4) { document.getElementById('t2-text-1').classList.add('active'); }
+            } else if (tabIndex === 4) {
+                 if (s.current === 1) { document.getElementById('t4-text-2').classList.add('active'); document.getElementById('t4-text-3').classList.add('active'); document.getElementById('t4-text-4').classList.add('active'); }
+                 if (s.current === 2) { document.getElementById('t4-text-5').classList.add('active'); document.getElementById('t4-text-6').classList.add('active'); }
+                 if (s.current === 3) { document.getElementById('t4-text-7').classList.add('active'); document.getElementById('t4-text-8').classList.add('active'); }
+            }
+
+            // Update Arabic Text
+            const expBox = document.getElementById(`exp-${tabIndex}`);
+            expBox.style.opacity = 0;
+            setTimeout(() => {
+                expBox.innerHTML = explanations[tabIndex][s.current].text;
+                expBox.style.opacity = 1;
+            }, 300);
+
+            // Update SVG Classes
+            const svgContainer = document.getElementById(`svg-container-${tabIndex}`);
+            svgContainer.className = `w-full h-56 bg-gray-50 flex justify-center items-center relative border-b transition-all duration-500 step-${s.current}`;
+        }
+
+        function checkQuiz(tabIndex, correctValue, explanation) {
+            const selected = document.querySelector(`input[name="q${tabIndex}"]:checked`);
+            const feedbackBox = document.getElementById(`feed-${tabIndex}`);
+            
+            if (!selected) {
+                alert("الرجاء اختيار إجابة أولاً.");
+                return;
+            }
+
+            feedbackBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (selected.value === 'correct') {
+                feedbackBox.classList.add('bg-green-100', 'text-green-800');
+                feedbackBox.innerHTML = `<strong>إجابة صحيحة! 🎉</strong><br>الإجابة النموذجية: <strong>${correctValue}</strong>.<br>${explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800');
+                feedbackBox.innerHTML = `<strong>إجابة خاطئة.</strong><br>الرجاء المحاولة مرة أخرى وتذكر المفاهيم المذكورة في الشرح التفاعلي.`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Network Security - DNS & DNS Spoofing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Tabs Styling */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #0f3a6a;
+            color: white;
+            border-color: #0f3a6a;
+        }
+        .tab-btn.inactive {
+            background-color: white;
+            color: #4b5563;
+            border-color: #d1d5db;
+        }
+        .tab-btn.inactive:hover {
+            background-color: #f3f4f6;
+        }
+
+        /* تنسيق النص القابل للتظليل */
+        .trackable-text {
+            transition: all 0.4s ease;
+            border-radius: 4px;
+            padding: 2px 4px;
+            border-bottom: 2px solid transparent;
+        }
+
+        .trackable-text.active {
+            background-color: #fef08a; /* أصفر */
+            border-bottom: 2px solid #eab308;
+            font-weight: 500;
+            color: #1e3a8a; /* أزرق داكن */
+        }
+
+        .slide-container {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .slide-header { background-color: #3730a3; color: white; }
+        
+        /* Custom Boxes */
+        .box-blue-header { background-color: #6366f1; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-blue-body { background-color: #e0e7ff; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-red-header { background-color: #f87171; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-red-body { background-color: #fee2e2; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-yellow-header { background-color: #fde047; color: #1f2937; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-yellow-body { background-color: #fef9c3; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+
+        .num-bullet { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background-color: #312e81; color: white; font-size: 0.9rem; margin-right: 8px; font-weight: bold; flex-shrink: 0; margin-top: 2px;}
+
+        .arabic-text {
+            direction: rtl;
+            font-family: 'Segoe UI Arabic', 'Tajawal', Arial, sans-serif;
+        }
+
+        /* SVG Elements Visibility Control */
+        .svg-elem { opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; }
+        
+        /* Tab 1 Steps */
+        #svg-container-1.step-1 .show-s1,
+        #svg-container-1.step-2 .show-s1, #svg-container-1.step-2 .show-s2,
+        #svg-container-1.step-3 .show-s1, #svg-container-1.step-3 .show-s2, #svg-container-1.step-3 .show-s3 { opacity: 1; }
+
+        /* Tab 2 Steps */
+        #svg-container-2.step-1 .show-s1,
+        #svg-container-2.step-2 .show-s1, #svg-container-2.step-2 .show-s2,
+        #svg-container-2.step-3 .show-s1, #svg-container-2.step-3 .show-s2, #svg-container-2.step-3 .show-s3,
+        #svg-container-2.step-4 .show-s1, #svg-container-2.step-4 .show-s2, #svg-container-2.step-4 .show-s3, #svg-container-2.step-4 .show-s4,
+        #svg-container-2.step-5 .show-s1, #svg-container-2.step-5 .show-s2, #svg-container-2.step-5 .show-s3, #svg-container-2.step-5 .show-s4, #svg-container-2.step-5 .show-s5 { opacity: 1; }
+
+        /* Tab 3 Steps */
+        #svg-container-3.step-1 .show-s1,
+        #svg-container-3.step-2 .show-s1, #svg-container-3.step-2 .show-s2,
+        #svg-container-3.step-3 .show-s1, #svg-container-3.step-3 .show-s2, #svg-container-3.step-3 .show-s3,
+        #svg-container-3.step-4 .show-s1, #svg-container-3.step-4 .show-s2, #svg-container-3.step-4 .show-s3, #svg-container-3.step-4 .show-s4,
+        #svg-container-3.step-5 .show-s1, #svg-container-3.step-5 .show-s2, #svg-container-3.step-5 .show-s3, #svg-container-3.step-5 .show-s4, #svg-container-3.step-5 .show-s5 { opacity: 1; }
+
+        /* Tab 4 Steps */
+        #svg-container-4.step-1 .show-s1,
+        #svg-container-4.step-2 .show-s1, #svg-container-4.step-2 .show-s2,
+        #svg-container-4.step-3 .show-s1, #svg-container-4.step-3 .show-s2, #svg-container-4.step-3 .show-s3,
+        #svg-container-4.step-4 .show-s4 { opacity: 1; } 
+
+        /* Tab 5 Steps */
+        #svg-container-5.step-1 .show-s1,
+        #svg-container-5.step-2 .show-s1, #svg-container-5.step-2 .show-s2,
+        #svg-container-5.step-3 .show-s1, #svg-container-5.step-3 .show-s2, #svg-container-5.step-3 .show-s3,
+        #svg-container-5.step-4 .show-s1, #svg-container-5.step-4 .show-s2, #svg-container-5.step-4 .show-s3, #svg-container-5.step-4 .show-s4 { opacity: 1; }
+
+
+        /* Animations */
+        @keyframes translatePacket {
+            0% { transform: translate(0, 0); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+        @keyframes pulseAlert {
+            0%, 100% { fill: #ef4444; }
+            50% { fill: #fca5a5; }
+        }
+        @keyframes popElement {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .anim-pkt { animation: translatePacket var(--dur, 2s) linear infinite; }
+        .anim-pulse { animation: pulseAlert 1s infinite; }
+        .anim-pop { animation: popElement 0.5s ease-out forwards; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-5xl space-y-6">
+
+        <!-- Tabs Navigation -->
+        <div class="flex flex-col sm:flex-row flex-wrap gap-2 justify-center border-b-2 border-gray-300 pb-4" dir="rtl">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn active px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                17. DNS Definition
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                18. DNS Steps 1-5
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                19. DNS Steps 6-10
+            </button>
+            <button onclick="switchTab(4)" id="tab-btn-4" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                20. Spoofing Diagram
+            </button>
+            <button onclick="switchTab(5)" id="tab-btn-5" class="tab-btn inactive px-4 py-2 rounded-lg font-bold border shadow-sm text-center text-sm">
+                21. Spoofing Def
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: DNS Definition -->
+        <!-- ========================================== -->
+        <div id="tab-1" class="tab-content active space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Working of DNS (Domain Name System)
+                </div>
+                
+                <!-- Recreation of DNS Resolution Process Diagram -->
+                <div class="p-6 bg-white flex flex-col items-center border-b">
+                    <div class="w-full max-w-2xl bg-white relative flex justify-center items-center h-64">
+                        
+                        <!-- Client (Left) -->
+                        <div class="absolute left-8 top-12 flex flex-col items-center">
+                            <div class="text-[#f97316] mb-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M3 5a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2h-2.22l.123.489.804.804A1 1 0 0113 18H7a1 1 0 01-.707-1.707l.804-.804L7.22 15H5a2 2 0 01-2-2V5zm5.771 7H5V5h10v7H8.771z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Web Server (Right Top) -->
+                        <div class="absolute right-8 top-8 flex flex-col items-center">
+                            <span class="text-sm font-bold text-gray-700 mb-1">Google.com</span>
+                            <div class="text-[#f97316] mb-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <span class="text-sm font-bold text-gray-700">18.166.248.208</span>
+                        </div>
+
+                        <!-- DNS Server (Right Bottom) -->
+                        <div class="absolute right-8 bottom-8 flex flex-col items-center">
+                            <div class="text-[#65a30d] mb-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <span class="text-xs font-medium text-gray-600">Domain Name Server (DNS)</span>
+                        </div>
+
+                        <!-- Arrows and Text -->
+                        <div class="absolute inset-0 pointer-events-none">
+                            <!-- Direct HTTP Connection -->
+                            <path d="M 120 60 L 450 60" stroke="#3b82f6" stroke-width="2" fill="none"/>
+                            <polygon points="120,60 125,57 125,63" fill="#3b82f6"/>
+                            <polygon points="450,60 445,57 445,63" fill="#3b82f6"/>
+                            
+                            <div class="absolute top-8 left-1/2 transform -translate-x-1/2 text-center text-xs font-medium text-gray-700">
+                                Ok, I'm gonna look<br>
+                                for <span class="italic font-bold">google.com</span><br>
+                                at <span class="font-bold">18.166.248.208</span>
+                            </div>
+
+                            <!-- DNS Request -->
+                            <path d="M 100 80 L 100 180 L 450 180" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,2" fill="none"/>
+                            <polygon points="450,180 445,177 445,183" fill="#3b82f6"/>
+                            
+                            <div class="absolute bottom-10 left-12 text-center text-xs font-medium text-gray-700">
+                                Where is<br>
+                                <span class="italic font-bold">google.com?</span>
+                            </div>
+
+                            <!-- DNS Reply -->
+                            <path d="M 450 150 L 170 150 L 170 80" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4,2" fill="none"/>
+                            <polygon points="170,80 167,85 173,85" fill="#93c5fd"/>
+                            
+                            <div class="absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center text-xs font-medium text-gray-700">
+                                <span class="italic">Google.com</span> is at<br>
+                                <span class="font-bold">18.166.248.208</span>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="mt-4 text-xl text-blue-900 font-medium tracking-wide">Figure: DNS Resolution Process</div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Blue Box -->
+                    <div>
+                        <div class="box-blue-header">Definition</div>
+                        <div class="box-blue-body text-lg leading-relaxed font-medium">
+                            <span id="t1-text-1" class="trackable-text">DNS is a hierarchical naming system that translates domain names to IP addresses.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي</span>
+                    <button id="btn-next-1" onclick="advanceStep(1)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-1" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Step 1: Human vs Machine -->
+                        <g class="svg-elem show-s1">
+                            <rect x="100" y="80" width="120" height="50" rx="8" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/>
+                            <text x="160" y="105" font-family="Arial" font-size="14" font-weight="bold" fill="#1e3a8a" text-anchor="middle">Domain Name</text>
+                            <text x="160" y="120" font-family="Courier New" font-size="12" fill="#1d4ed8" text-anchor="middle">"google.com"</text>
+                        </g>
+
+                        <!-- Step 2: Translation -->
+                        <g class="svg-elem show-s2">
+                            <rect x="380" y="80" width="120" height="50" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+                            <text x="440" y="105" font-family="Arial" font-size="14" font-weight="bold" fill="#064e3b" text-anchor="middle">IP Address</text>
+                            <text x="440" y="120" font-family="Courier New" font-size="12" fill="#047857" text-anchor="middle">18.166.248.208</text>
+                            
+                            <!-- Mapping Arrow & DNS -->
+                            <path d="M 230 105 L 370 105" stroke="#4b5563" stroke-width="4" stroke-dasharray="6,4"/>
+                            <polygon points="365,100 375,105 365,110" fill="#4b5563"/>
+                            
+                            <rect x="260" y="90" width="80" height="30" rx="15" fill="#fef08a" stroke="#ca8a04" stroke-width="2" class="anim-pop"/>
+                            <text x="300" y="110" font-family="Arial" font-size="14" font-weight="bold" fill="#854d0e" text-anchor="middle" class="anim-pop">DNS</text>
+                        </g>
+
+                        <!-- Step 3: Hierarchical System -->
+                        <g class="svg-elem show-s3">
+                            <path d="M 300 70 L 300 40 L 250 40" stroke="#ca8a04" stroke-width="2" fill="none" class="anim-pop"/>
+                            <path d="M 300 70 L 300 40 L 350 40" stroke="#ca8a04" stroke-width="2" fill="none" class="anim-pop"/>
+                            <circle cx="250" cy="40" r="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2" class="anim-pop"/>
+                            <circle cx="350" cy="40" r="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2" class="anim-pop"/>
+                            <circle cx="300" cy="20" r="10" fill="#ca8a04" class="anim-pop"/>
+                            <path d="M 300 30 L 300 40" stroke="#ca8a04" stroke-width="2" fill="none" class="anim-pop"/>
+                            <text x="300" y="150" font-family="Arial" font-size="12" font-weight="bold" fill="#854d0e" text-anchor="middle" class="anim-pop">Hierarchical (Tree-like) Structure</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-1" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: What is the primary function of the Domain Name System (DNS)?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) To map logical IP addresses to physical MAC addresses.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) To translate human-readable domain names to machine-readable IP addresses.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) To encrypt web traffic between a user and a server.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(1, 'B', 'نظام DNS يعمل كـ (دليل هواتف) للإنترنت؛ حيث يأخذ اسم الموقع الذي يسهل عليك حفظه (Domain Name) ويترجمه إلى عنوان IP رقمي تستطيع أجهزة الشبكة التعامل معه للوصول للخادم.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-1" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: DNS Steps 1-5 -->
+        <!-- ========================================== -->
+        <div id="tab-2" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Working of DNS: Steps 1 to 5
+                </div>
+                <div class="p-6 space-y-6">
+                    <div class="space-y-4 text-lg">
+                        <div class="flex items-start">
+                            <span class="num-bullet">1</span>
+                            <span id="t2-text-1" class="trackable-text">User enters domain name (e.g., abc.com) into browser</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet">2</span>
+                            <span id="t2-text-2" class="trackable-text">Browser sends query via ISP to <strong>DNS recursive resolver</strong></span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet">3</span>
+                            <span id="t2-text-3" class="trackable-text">DNS recursive resolver sends query to <strong>DNS root server</strong></span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet">4</span>
+                            <span id="t2-text-4" class="trackable-text">Root server returns address of <strong>TLD server</strong> (e.g., .com)</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet">5</span>
+                            <span id="t2-text-5" class="trackable-text">Resolver sends request to TLD server</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 2 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي (الجزء الأول)</span>
+                    <button id="btn-next-2" onclick="advanceStep(2)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-2" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Devices Layout -->
+                        <!-- Browser/User -->
+                        <rect x="20" y="80" width="60" height="50" rx="4" fill="#3b82f6"/>
+                        <text x="50" y="110" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Browser</text>
+
+                        <!-- Recursive Resolver -->
+                        <rect x="200" y="80" width="80" height="60" rx="4" fill="#8b5cf6"/>
+                        <text x="240" y="105" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Recursive</text>
+                        <text x="240" y="120" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Resolver</text>
+
+                        <!-- Root Server -->
+                        <rect x="450" y="20" width="80" height="40" rx="4" fill="#f59e0b"/>
+                        <text x="490" y="45" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Root Server (.)</text>
+
+                        <!-- TLD Server -->
+                        <rect x="450" y="140" width="80" height="40" rx="4" fill="#10b981"/>
+                        <text x="490" y="165" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">TLD (.com)</text>
+
+                        <!-- Step 1: User enters URL -->
+                        <g class="svg-elem show-s1">
+                            <rect x="15" y="45" width="70" height="20" rx="2" fill="#bfdbfe"/>
+                            <text x="50" y="58" font-family="Courier New" font-size="10" fill="#1d4ed8" text-anchor="middle" font-weight="bold">abc.com</text>
+                        </g>
+
+                        <!-- Step 2: Query to Resolver -->
+                        <g class="svg-elem show-s2">
+                            <path d="M 85 105 L 190 105" stroke="#4b5563" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="110" y="95" width="40" height="20" fill="#3b82f6" class="anim-pkt" style="--tx: 80px; --ty: 0px; --dur: 1.5s;"/>
+                            <text x="140" y="90" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">Query: IP?</text>
+                        </g>
+
+                        <!-- Step 3: Resolver to Root -->
+                        <g class="svg-elem show-s3">
+                            <path d="M 285 95 L 440 40" stroke="#4b5563" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="320" y="70" width="20" height="15" fill="#8b5cf6" class="anim-pkt" style="--tx: 110px; --ty: -45px; --dur: 1.5s;"/>
+                            <text x="360" y="60" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">Ask Root</text>
+                        </g>
+
+                        <!-- Step 4: Root returns TLD -->
+                        <g class="svg-elem show-s4">
+                            <path d="M 440 50 L 285 105" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="400" y="65" width="20" height="15" fill="#f59e0b" class="anim-pkt" style="--tx: -110px; --ty: 45px; --dur: 1.5s;"/>
+                            <text x="360" y="110" font-family="Arial" font-size="10" fill="#b45309" text-anchor="middle">Go to TLD (.com)</text>
+                        </g>
+
+                        <!-- Step 5: Resolver to TLD -->
+                        <g class="svg-elem show-s5">
+                            <path d="M 285 125 L 440 160" stroke="#4b5563" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="320" y="130" width="20" height="15" fill="#8b5cf6" class="anim-pkt" style="--tx: 110px; --ty: 30px; --dur: 1.5s;"/>
+                            <text x="360" y="150" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">Ask TLD</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-2" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 2 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: In the DNS resolution process, when the Recursive Resolver asks the Root Server for an IP address, what does the Root Server typically return?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) The final IP address of the requested website.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) The address of the appropriate Top-Level Domain (TLD) server (e.g., the .com server).</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) An error message stating the IP is unknown.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(2, 'B', 'الخادم الجذري (Root Server) لا يعرف عناوين IP الدقيقة للمواقع، ولكنه يعرف من هو المسؤول عن الامتدادات (مثل .com أو .net). لذلك، هو يوجه المُحلل (Resolver) إلى خادم TLD المناسب كخطوة تالية في البحث.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-2" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: DNS Steps 6-10 -->
+        <!-- ========================================== -->
+        <div id="tab-3" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Working of DNS: Steps 6 to 10
+                </div>
+                <div class="p-6 space-y-6">
+                    <div class="space-y-4 text-lg">
+                        <div class="flex items-start">
+                            <span class="num-bullet bg-indigo-500">6</span>
+                            <span id="t3-text-1" class="trackable-text">TLD server responds with IP address of <strong>domain's name server</strong></span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet bg-indigo-500">7</span>
+                            <span id="t3-text-2" class="trackable-text">DNS recursive resolver sends query to domain's DNS server</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet bg-indigo-500">8</span>
+                            <span id="t3-text-3" class="trackable-text">Domain's DNS server returns <strong>IP address</strong> to resolver</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet bg-indigo-500">9</span>
+                            <span id="t3-text-4" class="trackable-text">DNS resolver returns <strong>IP address to web browser</strong></span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="num-bullet bg-indigo-500">10</span>
+                            <span id="t3-text-5" class="trackable-text">Browser sends HTTPS request to IP address and receives webpage</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي (الجزء الثاني)</span>
+                    <button id="btn-next-3" onclick="advanceStep(3)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-3" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Devices Layout (Continued from previous) -->
+                        <rect x="20" y="80" width="60" height="50" rx="4" fill="#3b82f6"/>
+                        <text x="50" y="110" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Browser</text>
+
+                        <rect x="200" y="80" width="80" height="60" rx="4" fill="#8b5cf6"/>
+                        <text x="240" y="105" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Recursive</text>
+                        <text x="240" y="120" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Resolver</text>
+
+                        <rect x="450" y="20" width="80" height="40" rx="4" fill="#10b981"/>
+                        <text x="490" y="45" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">TLD (.com)</text>
+
+                        <!-- Authoritative Nameserver -->
+                        <rect x="450" y="140" width="80" height="40" rx="4" fill="#ec4899"/>
+                        <text x="490" y="155" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Domain</text>
+                        <text x="490" y="170" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Nameserver</text>
+
+                        <!-- Target Web Server -->
+                        <rect x="20" y="160" width="60" height="40" rx="4" fill="#0ea5e9"/>
+                        <text x="50" y="185" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">abc.com</text>
+
+                        <!-- Step 6: TLD Returns Domain NS -->
+                        <g class="svg-elem show-s1">
+                            <path d="M 440 50 L 285 105" stroke="#10b981" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="400" y="65" width="20" height="15" fill="#10b981" class="anim-pkt" style="--tx: -110px; --ty: 45px; --dur: 1.5s;"/>
+                            <text x="360" y="100" font-family="Arial" font-size="10" fill="#047857" text-anchor="middle">Go to Domain NS</text>
+                        </g>
+
+                        <!-- Step 7: Resolver to Domain NS -->
+                        <g class="svg-elem show-s2">
+                            <path d="M 285 125 L 440 160" stroke="#4b5563" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="320" y="130" width="20" height="15" fill="#8b5cf6" class="anim-pkt" style="--tx: 110px; --ty: 30px; --dur: 1.5s;"/>
+                            <text x="360" y="150" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">Ask Domain NS</text>
+                        </g>
+
+                        <!-- Step 8: Domain NS returns final IP -->
+                        <g class="svg-elem show-s3">
+                            <path d="M 440 170 L 285 135" stroke="#ec4899" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="400" y="145" width="20" height="15" fill="#ec4899" class="anim-pkt" style="--tx: -110px; --ty: -30px; --dur: 1.5s;"/>
+                            <text x="360" y="130" font-family="Arial" font-size="10" fill="#be185d" font-weight="bold" text-anchor="middle">Found IP!</text>
+                        </g>
+
+                        <!-- Step 9: Resolver returns IP to Browser -->
+                        <g class="svg-elem show-s4">
+                            <path d="M 190 115 L 85 115" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="130" y="105" width="20" height="15" fill="#8b5cf6" class="anim-pkt" style="--tx: -80px; --ty: 0px; --dur: 1.5s;"/>
+                            <text x="140" y="130" font-family="Arial" font-size="10" fill="#6d28d9" font-weight="bold" text-anchor="middle">Here is the IP</text>
+                        </g>
+
+                        <!-- Step 10: Browser Connects directly -->
+                        <g class="svg-elem show-s5">
+                            <path d="M 50 135 L 50 155" stroke="#3b82f6" stroke-width="3"/>
+                            <polygon points="45,155 55,155 50,160" fill="#3b82f6"/>
+                            <text x="90" y="150" font-family="Arial" font-size="10" fill="#1d4ed8" font-weight="bold" text-anchor="middle">HTTPS Request</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-3" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Which DNS component holds the final, authoritative answer (the actual IP address) for a specific domain like "abc.com"?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) The DNS Root Server (.)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) The TLD Server (.com)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) The Domain's Name Server (Authoritative NS)</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(3, 'C', 'خادم اسم النطاق الخاص بالموقع (Domain\'s Name Server أو Authoritative NS) هو المحطة الأخيرة في رحلة البحث، وهو الذي يمتلك السجل النهائي والحقيقي لعنوان الـ IP الخاص بالموقع.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-3" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: Spoofing Diagram -->
+        <!-- ========================================== -->
+        <div id="tab-4" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    DNS Spoofing (DNS Cache Poisoning) Diagram
+                </div>
+                
+                <!-- Recreation of DNS Spoofing Attack Diagram -->
+                <div class="p-6 bg-white flex flex-col items-center border-b">
+                    <div class="w-full max-w-3xl bg-white relative flex justify-center items-center" style="min-height: 350px;">
+                        
+                        <!-- Client (Left) -->
+                        <div class="absolute left-8 top-1/3 flex flex-col items-center transform -translate-y-1/2">
+                            <span class="font-bold text-gray-800 mb-2">Client</span>
+                            <div class="text-[#38bdf8]">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M3 5a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2h-2.22l.123.489.804.804A1 1 0 0113 18H7a1 1 0 01-.707-1.707l.804-.804L7.22 15H5a2 2 0 01-2-2V5zm5.771 7H5V5h10v7H8.771z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- DNS Server (Center) -->
+                        <div class="absolute left-1/2 top-1/3 flex flex-col items-center transform -translate-x-1/2 -translate-y-1/2">
+                            <span class="font-bold text-gray-800 mb-2">DNS server</span>
+                            <div class="text-[#38bdf8]">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Real Website (Right Top) -->
+                        <div class="absolute right-8 top-1/4 flex flex-col items-center transform -translate-y-1/2">
+                            <span class="font-bold text-gray-800 mb-2">Real website</span>
+                            <div class="w-16 h-12 border-4 border-[#38bdf8] rounded-sm bg-white relative">
+                                <div class="absolute top-1 left-1 flex space-x-1">
+                                    <div class="w-1.5 h-1.5 bg-[#38bdf8] rounded-full"></div>
+                                    <div class="w-1.5 h-1.5 bg-[#38bdf8] rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Attacker (Bottom Center) -->
+                        <div class="absolute bottom-8 left-1/2 flex flex-col items-center transform -translate-x-1/2">
+                            <div class="text-[#ef4444]">
+                                <!-- Hacker Icon approximation -->
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                                    <!-- Hat rim approximation -->
+                                    <path d="M6 10h12v2H6z" fill="#b91c1c"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Fake Website (Right Bottom) -->
+                        <div class="absolute right-8 bottom-16 flex flex-col items-center">
+                            <div class="w-16 h-12 border-4 border-[#ef4444] rounded-sm bg-white relative">
+                                <div class="absolute top-1 left-1 flex space-x-1">
+                                    <div class="w-1.5 h-1.5 bg-[#ef4444] rounded-full"></div>
+                                    <div class="w-1.5 h-1.5 bg-[#ef4444] rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrows and Text -->
+                        <div class="absolute inset-0 pointer-events-none">
+                            <!-- 1. Request to real website -->
+                            <path d="M 120 120 L 250 120" stroke="#9ca3af" stroke-width="4" fill="none"/>
+                            <polygon points="250,115 260,120 250,125" fill="#9ca3af"/>
+                            <div class="absolute top-[80px] left-36 text-center text-xs font-medium text-gray-700">
+                                1. Request to<br>real website
+                            </div>
+
+                            <!-- 2. Inject fake DNS entry -->
+                            <path d="M 300 240 L 300 170" stroke="#9ca3af" stroke-width="4" fill="none"/>
+                            <polygon points="295,170 300,160 305,170" fill="#9ca3af"/>
+                            <div class="absolute bottom-[130px] left-[320px] text-center text-xs font-medium text-gray-700">
+                                2. Inject fake<br>DNS entry
+                            </div>
+
+                            <!-- 3. Resolve to fake website -->
+                            <path d="M 340 130 L 460 210" stroke="#9ca3af" stroke-width="4" fill="none"/>
+                            <polygon points="455,210 468,215 463,205" fill="#9ca3af"/>
+                            <div class="absolute top-[170px] right-[150px] text-center text-xs font-medium text-gray-700">
+                                3. Resolve to<br>fake website
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="mt-4 text-xl text-blue-900 font-medium tracking-wide">Figure: DNS Spoofing Attack</div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 4 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">تحريك المخطط خطوة بخطوة</span>
+                    <button id="btn-next-4" onclick="advanceStep(4)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-4" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Infrastructure -->
+                        <rect x="50" y="80" width="60" height="50" rx="4" fill="#3b82f6"/>
+                        <text x="80" y="110" font-family="Arial" font-size="12" fill="white" font-weight="bold" text-anchor="middle">Client</text>
+                        
+                        <rect x="260" y="80" width="80" height="50" rx="4" fill="#8b5cf6"/>
+                        <text x="300" y="110" font-family="Arial" font-size="12" fill="white" font-weight="bold" text-anchor="middle">DNS Server</text>
+
+                        <rect x="490" y="20" width="60" height="50" rx="4" fill="#10b981"/>
+                        <text x="520" y="50" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Real Site</text>
+
+                        <!-- Step 1: Normal Intention -->
+                        <g class="svg-elem show-s1">
+                            <path d="M 120 100 L 250 100" stroke="#4b5563" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="150" y="90" width="20" height="15" fill="#3b82f6" class="anim-pkt" style="--tx: 80px; --ty: 0px; --dur: 1.5s;"/>
+                            <text x="180" y="85" font-family="Arial" font-size="10" fill="#4b5563" font-weight="bold" text-anchor="middle">Requesting IP</text>
+                            
+                            <!-- Arrow indicating intended path -->
+                            <path d="M 350 90 L 480 50" stroke="#9ca3af" stroke-width="2" stroke-dasharray="2,4" fill="none"/>
+                            <text x="410" y="60" font-family="Arial" font-size="10" fill="#9ca3af" text-anchor="middle">Intended Path</text>
+                        </g>
+
+                        <!-- Step 2: Attacker injects fake entry -->
+                        <g class="svg-elem show-s2">
+                            <rect x="270" y="170" width="60" height="40" rx="4" fill="#ef4444"/>
+                            <text x="300" y="195" font-family="Arial" font-size="12" fill="white" font-weight="bold" text-anchor="middle">Hacker</text>
+
+                            <path d="M 300 160 L 300 140" stroke="#dc2626" stroke-width="3"/>
+                            <polygon points="295,140 305,140 300,135" fill="#dc2626"/>
+                            <circle cx="300" cy="150" r="4" fill="#fca5a5" class="anim-pulse"/>
+                            <text x="360" y="180" font-family="Arial" font-size="10" fill="#dc2626" font-weight="bold" text-anchor="middle">Inject Fake DNS Entry</text>
+                        </g>
+
+                        <!-- Step 3: Resolution to Fake Website -->
+                        <g class="svg-elem show-s3">
+                            <rect x="490" y="140" width="60" height="50" rx="4" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+                            <text x="520" y="170" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Fake Site</text>
+
+                            <!-- DNS points downwards to fake site -->
+                            <path d="M 350 110 L 480 150" stroke="#dc2626" stroke-width="3" fill="none"/>
+                            <polygon points="475,145 485,150 475,155" fill="#dc2626"/>
+                            
+                            <text x="410" y="145" font-family="Arial" font-size="10" fill="#dc2626" font-weight="bold" text-anchor="middle">Redirected!</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-4" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 4 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: In the DNS Spoofing diagram, what action does the attacker perform to cause the redirection?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Destroys the DNS server physically.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) Injects a fake DNS entry into the DNS server's records.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q4" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) Unplugs the client's network cable.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(4, 'B', 'المهاجم يقوم بتسميم ذاكرة خادم الـ DNS عبر حقن سجل مزيف (Fake Entry) يربط اسم الموقع الصحيح بعنوان IP يخص خادم مزيف يمتلكه المهاجم.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-4" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: Spoofing Def -->
+        <!-- ========================================== -->
+        <div id="tab-5" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    DNS Spoofing (DNS Cache Poisoning)
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box -->
+                    <div>
+                        <div class="box-blue-header">Definition</div>
+                        <div class="box-blue-body text-lg leading-relaxed font-medium">
+                            <span id="t5-text-1" class="trackable-text">An attack where altered DNS records redirect traffic to a fraudulent website.</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 text-lg mt-4 pl-2">
+                        <div class="flex items-center">
+                            <span class="text-blue-900 mr-2 text-2xl">•</span>
+                            <span id="t5-text-2" class="trackable-text">Users login to fraudulent website</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-blue-900 mr-2 text-2xl">•</span>
+                            <span id="t5-text-3" class="trackable-text">Credentials are stolen</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-blue-900 mr-2 text-2xl">•</span>
+                            <span id="t5-text-4" class="trackable-text">Malware or viruses can be installed</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-blue-900 mr-2 text-2xl">•</span>
+                            <span id="t5-text-5" class="trackable-text">Attacker gains long-term access</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 5 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي المرئي لنتائج الهجوم</span>
+                    <button id="btn-next-5" onclick="advanceStep(5)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-5" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Setup -->
+                        <rect x="50" y="80" width="80" height="60" rx="4" fill="#3b82f6"/>
+                        <text x="90" y="105" font-family="Arial" font-size="12" fill="white" font-weight="bold" text-anchor="middle">Victim User</text>
+                        
+                        <rect x="450" y="80" width="100" height="60" rx="4" fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+                        <text x="500" y="105" font-family="Arial" font-size="14" fill="white" font-weight="bold" text-anchor="middle">Fake Website</text>
+                        <text x="500" y="125" font-family="Courier New" font-size="10" fill="#fca5a5" text-anchor="middle">(Looks Real)</text>
+
+                        <!-- Step 1: User Logs In -->
+                        <g class="svg-elem show-s1">
+                            <path d="M 140 100 L 440 100" stroke="#4b5563" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="180" y="90" width="40" height="20" rx="4" fill="#fef08a" class="anim-pkt" style="--tx: 220px; --ty: 0px; --dur: 1.5s;"/>
+                            <text x="200" y="104" font-family="Arial" font-size="10" font-weight="bold" fill="#b45309" text-anchor="middle" class="anim-pkt" style="--tx: 220px; --ty: 0px; --dur: 1.5s;">Login</text>
+                        </g>
+
+                        <!-- Step 2: Credentials Stolen -->
+                        <g class="svg-elem show-s2">
+                            <rect x="420" y="30" width="160" height="30" rx="5" fill="#fef08a" stroke="#ca8a04" class="anim-pop"/>
+                            <text x="500" y="49" font-family="Courier New" font-size="12" font-weight="bold" fill="#991b1b" text-anchor="middle" class="anim-pop">Creds: user/pass123</text>
+                            
+                            <text x="300" y="90" font-family="Arial" font-size="16" font-weight="bold" fill="#dc2626" text-anchor="middle">STOLEN!</text>
+                        </g>
+
+                        <!-- Step 3: Malware Installed -->
+                        <g class="svg-elem show-s3">
+                            <!-- Malware sent back -->
+                            <path d="M 440 120 L 140 120" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2"/>
+                            <rect x="380" y="110" width="20" height="20" fill="#dc2626" class="anim-pkt" style="--tx: -240px; --ty: 0px; --dur: 1.5s;"/>
+                            <text x="390" y="125" font-family="Arial" font-size="14" fill="white" text-anchor="middle" class="anim-pkt" style="--tx: -240px; --ty: 0px; --dur: 1.5s;">🦠</text>
+                        </g>
+
+                        <!-- Step 4: Long term access -->
+                        <g class="svg-elem show-s4">
+                            <!-- Victim PC infected -->
+                            <rect x="50" y="80" width="80" height="60" rx="4" fill="#fca5a5" stroke="#dc2626" stroke-width="2"/>
+                            <text x="90" y="105" font-family="Arial" font-size="12" fill="#991b1b" font-weight="bold" text-anchor="middle">INFECTED</text>
+                            
+                            <text x="300" y="160" font-family="Arial" font-size="14" font-weight="bold" fill="#991b1b" text-anchor="middle">Attacker has Long-Term Backdoor Access</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-5" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 5 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: What is a common severe consequence after a user is tricked into logging into a fraudulent website via DNS Spoofing?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q5" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Their internet speed increases temporarily.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q5" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) Their credentials are stolen and malware may be installed on their system.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q5" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) The DNS server automatically blocks the fraudulent site forever.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(5, 'B', 'بمجرد دخول الضحية للموقع المزيف الشبيه بالأصلي، يتم سرقة بيانات الدخول الخاصة به (Credentials)، وقد يقوم الموقع المزيف بتنزيل برمجيات خبيثة (Malware) لضمان وصول دائم للمهاجم.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-5" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data for explanations (Arabic content corresponding to each step)
+        const explanations = {
+            1: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>تعريف DNS:</strong> الإنترنت لا يفهم أسماء المواقع مثل 'google.com'، بل يفهم أرقاماً (IP Addresses). نظام أسماء النطاقات (DNS) هو بمثابة 'دليل الهاتف' للإنترنت الذي يترجم هذه الأسماء إلى أرقام." },
+                { id: 2, text: "<strong>عملية الترجمة (Resolution):</strong> عندما تطلب موقعاً، يقوم خادم DNS بالبحث في سجلاته لربط الاسم (Domain Name) بعنوان الـ IP المطابق له لتمكين جهازك من الاتصال بالخادم الصحيح." },
+                { id: 3, text: "<strong>نظام هرمي (Hierarchical):</strong> نظام DNS ليس خادماً واحداً، بل هو نظام هرمي متدرج يشبه الشجرة (Tree-like) لضمان السرعة وتوزيع الحمل حول العالم." }
+            ],
+            2: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>الخطوة 1:</strong> تبدأ الرحلة عندما يكتب المستخدم اسم الموقع (مثل abc.com) في المتصفح." },
+                { id: 2, text: "<strong>الخطوة 2:</strong> يرسل المتصفح استعلاماً إلى 'المُحلل التكراري' (Recursive Resolver) الخاص بمزود خدمة الإنترنت (ISP)." },
+                { id: 3, text: "<strong>الخطوة 3:</strong> المُحلل لا يعرف الإجابة مباشرة، فيرسل الطلب إلى 'الخادم الجذري' (Root Server) الموجود في قمة الهرم." },
+                { id: 4, text: "<strong>الخطوة 4:</strong> الخادم الجذري يرد قائلاً: 'أنا لا أعرف الـ IP، لكن اذهب واسأل خادم امتداد النطاق (TLD Server) المسؤول عن الامتداد .com'." },
+                { id: 5, text: "<strong>الخطوة 5:</strong> بناءً على ذلك، يقوم المُحلل بإرسال طلبه إلى خادم الـ TLD الخاص بامتداد .com." }
+            ],
+            3: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>الخطوة 6:</strong> خادم TLD (.com) يرد على المُحلل بعناوين خوادم الأسماء (Nameservers) الخاصة بالموقع المطلوب (abc.com)." },
+                { id: 2, text: "<strong>الخطوة 7:</strong> يقوم المُحلل (Resolver) بإرسال استفساره الأخير لخادم الأسماء الخاص بالنطاق (Domain's DNS Server)." },
+                { id: 3, text: "<strong>الخطوة 8:</strong> هذا الخادم يمتلك السجل النهائي، فيرد بعنوان الـ IP الدقيق للموقع." },
+                { id: 4, text: "<strong>الخطوة 9:</strong> يستلم المُحلل الـ IP أخيراً، ويقوم بتمريره إلى متصفح الويب الخاص بالمستخدم." },
+                { id: 5, text: "<strong>الخطوة 10:</strong> الآن، وبعد معرفة الوجهة الرقمية، يقوم المتصفح بإنشاء اتصال (HTTPS) مباشر مع عنوان الـ IP المكتشف لتحميل صفحة الويب." }
+            ],
+            4: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>الوضع الطبيعي:</strong> المستخدم يطلب عنوان الموقع، ويتوقع أن يقوم خادم الـ DNS بتوجيهه إلى الخادم الحقيقي والمشروع." },
+                { id: 2, text: "<strong>حقن السجل المزيف (Injection):</strong> المهاجم يتدخل ويقوم بتسميم (Poisoning) ذاكرة التخزين المؤقت (Cache) لخادم الـ DNS، عن طريق إدخال سجل مزيف يربط اسم الموقع الحقيقي بعنوان IP يخص المهاجم." },
+                { id: 3, text: "<strong>إعادة التوجيه (Redirection):</strong> عندما يطلب المستخدم الموقع، يقوم خادم الـ DNS (المُسمَّم) بتوجيه المستخدم للـ IP الخطأ. ليجد المستخدم نفسه في 'موقع مزيف' (Fake Website) يشبه الموقع الحقيقي تماماً!" }
+            ],
+            5: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>الوقوع في الفخ:</strong> بعد أن تم إعادة توجيه الضحية للموقع الاحتيالي (Fraudulent Website) المطابق شكلياً للموقع الأصلي، يقوم الضحية بإدخال بيانات تسجيل الدخول الخاصة به بكل ثقة." },
+                { id: 2, text: "<strong>سرقة البيانات (Credentials):</strong> بمجرد ضغط زر الدخول، تقع بيانات الاعتماد (اسم المستخدم وكلمة المرور) في قاعدة بيانات المهاجم وتتم سرقتها." },
+                { id: 3, text: "<strong>تثبيت البرمجيات الخبيثة:</strong> قد لا يكتفي الموقع المزيف بسرقة البيانات، بل قد يقوم بتحميل وتثبيت برمجيات خبيثة أو فيروسات (Malware) في الخلفية على جهاز الضحية." },
+                { id: 4, text: "<strong>الوصول الدائم (Long-term access):</strong> بسبب البرمجيات الخبيثة المثبتة، يحصل المهاجم على باب خلفي يمنحه وصولاً طويل الأمد وتحكماً مستمراً بجهاز الضحية حتى بعد إغلاق الموقع." }
+            ]
+        };
+
+        const state = {
+            1: { current: 0, total: 3 },
+            2: { current: 0, total: 5 },
+            3: { current: 0, total: 5 },
+            4: { current: 0, total: 3 },
+            5: { current: 0, total: 4 }
+        };
+
+        function switchTab(tabIndex) {
+            // Update Buttons
+            for(let i=1; i<=5; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if(i === tabIndex) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('inactive');
+                }
+            }
+
+            // Update Content
+            for(let i=1; i<=5; i++) {
+                const content = document.getElementById(`tab-${i}`);
+                if(i === tabIndex) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            }
+        }
+
+        function advanceStep(tabIndex) {
+            let s = state[tabIndex];
+            s.current++;
+            
+            if (s.current > s.total) {
+                s.current = 1; // Reset
+            }
+
+            // Update Button Text
+            const btnText = document.querySelector(`#btn-next-${tabIndex} span`);
+            if (s.current === s.total) {
+                btnText.innerText = 'إعادة الشرح';
+            } else {
+                btnText.innerText = 'الخطوة التالية';
+            }
+
+            // Highlight English Text
+            for(let i=1; i<=5; i++) { // Max elements to clear across all tabs
+                const textEl = document.getElementById(`t${tabIndex}-text-${i}`);
+                if(textEl) textEl.classList.remove('active');
+            }
+            // For complex slides, highlight logically mapped texts
+            if (tabIndex === 1) {
+                if (s.current === 1) { document.getElementById('t1-text-1').classList.add('active'); }
+            } else if (tabIndex === 2) {
+                if (s.current === 1) { document.getElementById('t2-text-1').classList.add('active'); }
+                if (s.current === 2) { document.getElementById('t2-text-2').classList.add('active'); }
+                if (s.current === 3) { document.getElementById('t2-text-3').classList.add('active'); }
+                if (s.current === 4) { document.getElementById('t2-text-4').classList.add('active'); }
+                if (s.current === 5) { document.getElementById('t2-text-5').classList.add('active'); }
+            } else if (tabIndex === 3) {
+                 if (s.current === 1) { document.getElementById('t3-text-1').classList.add('active'); }
+                 if (s.current === 2) { document.getElementById('t3-text-2').classList.add('active'); }
+                 if (s.current === 3) { document.getElementById('t3-text-3').classList.add('active'); }
+                 if (s.current === 4) { document.getElementById('t3-text-4').classList.add('active'); }
+                 if (s.current === 5) { document.getElementById('t3-text-5').classList.add('active'); }
+            } else if (tabIndex === 4) {
+                 // No trackable text in diagram slide
+            } else if (tabIndex === 5) {
+                 if (s.current === 1) { document.getElementById('t5-text-1').classList.add('active'); document.getElementById('t5-text-2').classList.add('active'); }
+                 if (s.current === 2) { document.getElementById('t5-text-3').classList.add('active'); }
+                 if (s.current === 3) { document.getElementById('t5-text-4').classList.add('active'); }
+                 if (s.current === 4) { document.getElementById('t5-text-5').classList.add('active'); }
+            }
+
+            // Update Arabic Text
+            const expBox = document.getElementById(`exp-${tabIndex}`);
+            expBox.style.opacity = 0;
+            setTimeout(() => {
+                expBox.innerHTML = explanations[tabIndex][s.current].text;
+                expBox.style.opacity = 1;
+            }, 300);
+
+            // Update SVG Classes
+            const svgContainer = document.getElementById(`svg-container-${tabIndex}`);
+            svgContainer.className = `w-full h-56 bg-gray-50 flex justify-center items-center relative border-b transition-all duration-500 step-${s.current}`;
+        }
+
+        function checkQuiz(tabIndex, correctValue, explanation) {
+            const selected = document.querySelector(`input[name="q${tabIndex}"]:checked`);
+            const feedbackBox = document.getElementById(`feed-${tabIndex}`);
+            
+            if (!selected) {
+                alert("الرجاء اختيار إجابة أولاً.");
+                return;
+            }
+
+            feedbackBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (selected.value === 'correct') {
+                feedbackBox.classList.add('bg-green-100', 'text-green-800');
+                feedbackBox.innerHTML = `<strong>إجابة صحيحة! 🎉</strong><br>الإجابة النموذجية: <strong>${correctValue}</strong>.<br>${explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800');
+                feedbackBox.innerHTML = `<strong>إجابة خاطئة.</strong><br>الرجاء المحاولة مرة أخرى وتذكر المفاهيم المذكورة في الشرح التفاعلي.`;
+            }
+        }
+    </script>
+</body>
+</html>

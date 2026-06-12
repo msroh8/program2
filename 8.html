@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Network Security - Wi-Fi Eavesdropping</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Tabs Styling */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #312e81; /* Indigo 900 */
+            color: white;
+            border-color: #312e81;
+        }
+        .tab-btn.inactive {
+            background-color: white;
+            color: #4b5563;
+            border-color: #d1d5db;
+        }
+        .tab-btn.inactive:hover {
+            background-color: #f3f4f6;
+        }
+
+        /* تنسيق النص القابل للتظليل */
+        .trackable-text {
+            transition: all 0.4s ease;
+            border-radius: 4px;
+            padding: 2px 4px;
+            border-bottom: 2px solid transparent;
+        }
+
+        .trackable-text.active {
+            background-color: #fef08a; /* أصفر */
+            border-bottom: 2px solid #eab308;
+            font-weight: 500;
+            color: #1e3a8a; /* أزرق داكن */
+        }
+
+        .slide-container {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .slide-header { background-color: #3730a3; color: white; }
+        
+        /* Custom Boxes matching presentation */
+        .box-blue-header { background-color: #6366f1; color: white; padding: 6px 16px; font-size: 1.5rem; font-weight: 400; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-blue-body { background-color: #e0e7ff; padding: 12px 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; font-size: 1.25rem;}
+        
+        .arabic-text {
+            direction: rtl;
+            font-family: 'Segoe UI Arabic', 'Tajawal', Arial, sans-serif;
+        }
+
+        /* SVG Elements Visibility Control */
+        .svg-elem { opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; }
+        
+        /* Tab 1 Steps */
+        #svg-container-1.step-1 .show-s1,
+        #svg-container-1.step-2 .show-s1, #svg-container-1.step-2 .show-s2,
+        #svg-container-1.step-3 .show-s1, #svg-container-1.step-3 .show-s2, #svg-container-1.step-3 .show-s3,
+        #svg-container-1.step-4 .show-s1, #svg-container-1.step-4 .show-s2, #svg-container-1.step-4 .show-s3, #svg-container-1.step-4 .show-s4 { opacity: 1; }
+
+        /* Tab 2 Steps */
+        #svg-container-2.step-1 .show-s1,
+        #svg-container-2.step-2 .show-s1, #svg-container-2.step-2 .show-s2,
+        #svg-container-2.step-3 .show-s1, #svg-container-2.step-3 .show-s2, #svg-container-2.step-3 .show-s3,
+        #svg-container-2.step-4 .show-s1, #svg-container-2.step-4 .show-s2, #svg-container-2.step-4 .show-s3, #svg-container-2.step-4 .show-s4 { opacity: 1; }
+
+        /* Tab 3 Steps */
+        #svg-container-3.step-1 .show-s1,
+        #svg-container-3.step-2 .show-s1, #svg-container-3.step-2 .show-s2,
+        #svg-container-3.step-3 .show-s1, #svg-container-3.step-3 .show-s2, #svg-container-3.step-3 .show-s3 { opacity: 1; }
+
+        /* Animations */
+        @keyframes pulseWave {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+        @keyframes flowRight {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(var(--dist)); opacity: 0; }
+        }
+        @keyframes flowLeft {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(calc(var(--dist) * -1)); opacity: 0; }
+        }
+
+        .anim-wave { animation: pulseWave 2s infinite; transform-origin: center; }
+        .anim-right { animation: flowRight 2s linear infinite; }
+        .anim-left { animation: flowLeft 2s linear infinite; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-5xl space-y-6">
+
+        <!-- Tabs Navigation -->
+        <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 rtl:space-x-reverse justify-center border-b-2 border-gray-300 pb-4" dir="rtl">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn active px-6 py-3 rounded-lg font-bold border shadow-sm text-center">
+                1. Terminologies
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn inactive px-6 py-3 rounded-lg font-bold border shadow-sm text-center">
+                2. Communication Flow (Diagram)
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn inactive px-6 py-3 rounded-lg font-bold border shadow-sm text-center">
+                3. Communication Flow (List)
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: Important Terminologies -->
+        <!-- ========================================== -->
+        <div id="tab-1" class="tab-content active space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-3xl font-semibold">
+                    Wi-Fi Eavesdropping: Important Terminologies
+                </div>
+                <div class="p-6 space-y-6 bg-white">
+                    
+                    <!-- Term 1 -->
+                    <div>
+                        <div class="box-blue-header" id="t1-head-1">Access Point (AP)</div>
+                        <div class="box-blue-body">
+                            <span id="t1-text-1" class="trackable-text">Central node in 802.11 wireless implementations</span>
+                        </div>
+                    </div>
+
+                    <!-- Term 2 -->
+                    <div>
+                        <div class="box-blue-header" id="t1-head-2">SSID</div>
+                        <div class="box-blue-body">
+                            <span id="t1-text-2" class="trackable-text">0-32 byte human readable name of wireless network</span>
+                        </div>
+                    </div>
+
+                    <!-- Term 3 -->
+                    <div>
+                        <div class="box-blue-header" id="t1-head-3">BSSID</div>
+                        <div class="box-blue-body">
+                            <span id="t1-text-3" class="trackable-text">MAC address of Wi-Fi chipset on AP (randomly generated)</span>
+                        </div>
+                    </div>
+
+                    <!-- Term 4 -->
+                    <div>
+                        <div class="box-blue-header" id="t1-head-4">Channel Number</div>
+                        <div class="box-blue-body">
+                            <span id="t1-text-4" class="trackable-text">Range of radio frequency used by AP for transmission</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-indigo-600 overflow-hidden flex flex-col">
+                <div class="bg-indigo-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-indigo-900 text-lg">الشرح التفاعلي للمصطلحات</span>
+                    <button id="btn-next-1" onclick="advanceStep(1)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-1" class="w-full h-64 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 250" class="w-full h-full max-w-2xl">
+                        
+                        <!-- Base AP -->
+                        <g class="svg-elem show-s1">
+                            <!-- Antenna -->
+                            <line x1="280" y1="130" x2="280" y2="70" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="320" y1="130" x2="320" y2="70" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+                            <!-- Router Body -->
+                            <rect x="240" y="130" width="120" height="40" rx="8" fill="#4f46e5"/>
+                            <circle cx="260" cy="150" r="4" fill="#34d399"/>
+                            <circle cx="280" cy="150" r="4" fill="#34d399"/>
+                            <text x="300" y="195" font-family="Arial" font-size="16" font-weight="bold" fill="#312e81" text-anchor="middle">Access Point (AP)</text>
+                        </g>
+
+                        <!-- SSID -->
+                        <g class="svg-elem show-s2">
+                            <rect x="230" y="20" width="140" height="30" rx="4" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                            <text x="300" y="40" font-family="Arial" font-size="14" font-weight="bold" fill="#854d0e" text-anchor="middle">"Cafe_Free_WiFi"</text>
+                            <text x="420" y="35" font-family="Arial" font-size="12" font-weight="bold" fill="#ca8a04" text-anchor="start">← SSID</text>
+                        </g>
+
+                        <!-- BSSID -->
+                        <g class="svg-elem show-s3">
+                            <rect x="230" y="210" width="140" height="25" rx="4" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+                            <text x="300" y="227" font-family="Courier New" font-size="12" font-weight="bold" fill="#312e81" text-anchor="middle">00:1A:2B:3C:4D:5E</text>
+                            <text x="140" y="227" font-family="Arial" font-size="12" font-weight="bold" fill="#4338ca" text-anchor="start">BSSID →</text>
+                        </g>
+
+                        <!-- Channel -->
+                        <g class="svg-elem show-s4">
+                            <!-- Waves -->
+                            <circle cx="300" cy="130" r="50" fill="none" stroke="#6366f1" stroke-width="2" class="anim-wave"/>
+                            <circle cx="300" cy="130" r="50" fill="none" stroke="#6366f1" stroke-width="2" class="anim-wave" style="animation-delay: 1s"/>
+                            
+                            <rect x="420" y="100" width="80" height="30" rx="4" fill="#fecaca" stroke="#dc2626" stroke-width="2"/>
+                            <text x="460" y="120" font-family="Arial" font-size="14" font-weight="bold" fill="#991b1b" text-anchor="middle">CH: 6</text>
+                            <text x="460" y="145" font-family="Arial" font-size="10" fill="#dc2626" text-anchor="middle">2.437 GHz</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-1" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 1 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Which terminology refers to the human-readable name of the wireless network that users see when searching for Wi-Fi?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>A) BSSID</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="correct" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>B) SSID</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>C) Channel Number</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(1, 'B) SSID', 'مُعرّف مجموعة الخدمات (SSID) هو الاسم النصي المقروء للشبكة (مثل: Home_WiFi)، بينما BSSID هو عنوان الماك الفيزيائي (MAC Address) للراوتر نفسه.')" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-1" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: Communication Flow (Diagram) -->
+        <!-- ========================================== -->
+        <div id="tab-2" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-3xl font-semibold">
+                    Wi-Fi Communication Flow
+                </div>
+                <div class="p-6 bg-white flex flex-col items-center">
+                    
+                    <!-- Diagram Recreation -->
+                    <div class="w-full max-w-2xl relative py-10" style="min-height: 500px;">
+                        
+                        <!-- Headers -->
+                        <div class="absolute left-16 top-0 w-32 h-12 border-2 border-slate-600 flex items-center justify-center font-semibold text-slate-700 text-center leading-tight bg-white z-10">
+                            Client<br>Device
+                        </div>
+                        <div class="absolute right-16 top-0 w-32 h-12 border-2 border-orange-500 flex items-center justify-center font-semibold text-orange-600 text-center leading-tight bg-white z-10">
+                            Access<br>Point
+                        </div>
+
+                        <!-- Vertical Lines -->
+                        <div class="absolute left-32 top-12 bottom-0 border-l-2 border-slate-400"></div>
+                        <div class="absolute right-32 top-12 bottom-0 border-l-2 border-orange-300"></div>
+
+                        <!-- Messages Flow -->
+                        <div class="absolute top-24 w-full flex flex-col space-y-8 text-sm">
+                            
+                            <!-- Beacon -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <!-- Arrow Left -->
+                                <div class="absolute left-32 w-2 h-2 border-l border-b border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-1">Beacon Frame</div>
+                            </div>
+
+                            <!-- Probe Req -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <!-- Arrow Right -->
+                                <div class="absolute right-32 w-2 h-2 border-t border-r border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-2">Probe request</div>
+                            </div>
+
+                            <!-- Probe Res -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <div class="absolute left-32 w-2 h-2 border-l border-b border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-3">Probe response</div>
+                            </div>
+
+                            <!-- Auth Req -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <div class="absolute right-32 w-2 h-2 border-t border-r border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-4">Authentication request</div>
+                            </div>
+
+                            <!-- Auth Res -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <div class="absolute left-32 w-2 h-2 border-l border-b border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-5">Authentication response</div>
+                            </div>
+
+                            <!-- Assoc Req -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <div class="absolute right-32 w-2 h-2 border-t border-r border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-6">Association request</div>
+                            </div>
+
+                            <!-- Assoc Res -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <div class="absolute left-32 w-2 h-2 border-l border-b border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-4 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-7">Association response</div>
+                            </div>
+
+                            <!-- Data -->
+                            <div class="relative w-full flex justify-center items-center">
+                                <div class="absolute w-[calc(100%-16rem)] border-t border-dashed border-gray-600"></div>
+                                <div class="absolute left-32 w-2 h-2 border-l border-b border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="absolute right-32 w-2 h-2 border-t border-r border-gray-600 transform rotate-45 -mt-1 bg-white"></div>
+                                <div class="bg-gray-200 border border-gray-300 rounded px-8 py-1 z-10 text-gray-700 shadow-sm" id="t2-text-8">Data</div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="mt-4 text-2xl text-indigo-900 font-medium">Figure: Wi-Fi Connection Sequence</div>
+
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 2 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-indigo-600 overflow-hidden flex flex-col">
+                <div class="bg-indigo-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-indigo-900 text-lg">تحليل مراحل الاتصال</span>
+                    <button id="btn-next-2" onclick="advanceStep(2)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-2" class="w-full h-64 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 250" class="w-full h-full max-w-2xl">
+                        
+                        <!-- Client & AP Base -->
+                        <rect x="50" y="20" width="60" height="40" rx="4" fill="#3b82f6"/>
+                        <text x="80" y="45" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle">Client</text>
+                        <line x1="80" y1="60" x2="80" y2="230" stroke="#9ca3af" stroke-width="2"/>
+
+                        <rect x="490" y="20" width="60" height="40" rx="4" fill="#f97316"/>
+                        <text x="520" y="45" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle">AP</text>
+                        <line x1="520" y1="60" x2="520" y2="230" stroke="#9ca3af" stroke-width="2"/>
+
+                        <!-- Step 1: Discovery (Beacon & Probe) -->
+                        <g class="svg-elem show-s1">
+                            <text x="300" y="30" font-family="Arial" font-size="14" font-weight="bold" fill="#4b5563" text-anchor="middle">Phase 1: Discovery (الاستكشاف)</text>
+                            
+                            <!-- Beacon -->
+                            <rect x="400" y="70" width="100" height="20" rx="2" fill="#e5e7eb" stroke="#9ca3af" class="anim-left" style="--dist: 320px;"/>
+                            <text x="450" y="84" font-family="Arial" font-size="10" fill="#374151" text-anchor="middle" class="anim-left" style="--dist: 320px;">Beacon Frame</text>
+                            
+                            <!-- Probe Req -->
+                            <rect x="100" y="110" width="100" height="20" rx="2" fill="#e5e7eb" stroke="#9ca3af" class="anim-right" style="--dist: 320px; animation-delay: 1s;"/>
+                            <text x="150" y="124" font-family="Arial" font-size="10" fill="#374151" text-anchor="middle" class="anim-right" style="--dist: 320px; animation-delay: 1s;">Probe request</text>
+                        </g>
+
+                        <!-- Step 2: Authentication -->
+                        <g class="svg-elem show-s2">
+                            <text x="300" y="30" font-family="Arial" font-size="14" font-weight="bold" fill="#4b5563" text-anchor="middle">Phase 2: Authentication (المصادقة)</text>
+                            
+                            <rect x="100" y="100" width="120" height="20" rx="2" fill="#bfdbfe" stroke="#3b82f6" class="anim-right" style="--dist: 300px;"/>
+                            <text x="160" y="114" font-family="Arial" font-size="10" fill="#1e3a8a" text-anchor="middle" class="anim-right" style="--dist: 300px;">Auth Request</text>
+
+                            <rect x="400" y="140" width="120" height="20" rx="2" fill="#bfdbfe" stroke="#3b82f6" class="anim-left" style="--dist: 300px; animation-delay: 1s;"/>
+                            <text x="460" y="154" font-family="Arial" font-size="10" fill="#1e3a8a" text-anchor="middle" class="anim-left" style="--dist: 300px; animation-delay: 1s;">Auth Response</text>
+                        </g>
+
+                        <!-- Step 3: Association -->
+                        <g class="svg-elem show-s3">
+                            <text x="300" y="30" font-family="Arial" font-size="14" font-weight="bold" fill="#4b5563" text-anchor="middle">Phase 3: Association (الارتباط)</text>
+
+                            <rect x="100" y="100" width="120" height="20" rx="2" fill="#fed7aa" stroke="#f97316" class="anim-right" style="--dist: 300px;"/>
+                            <text x="160" y="114" font-family="Arial" font-size="10" fill="#9a3412" text-anchor="middle" class="anim-right" style="--dist: 300px;">Assoc Request</text>
+
+                            <rect x="400" y="140" width="120" height="20" rx="2" fill="#fed7aa" stroke="#f97316" class="anim-left" style="--dist: 300px; animation-delay: 1s;"/>
+                            <text x="460" y="154" font-family="Arial" font-size="10" fill="#9a3412" text-anchor="middle" class="anim-left" style="--dist: 300px; animation-delay: 1s;">Assoc Response</text>
+                        </g>
+
+                        <!-- Step 4: Data Phase -->
+                        <g class="svg-elem show-s4">
+                            <text x="300" y="30" font-family="Arial" font-size="14" font-weight="bold" fill="#059669" text-anchor="middle">Phase 4: Data Exchange (تبادل البيانات)</text>
+                            
+                            <rect x="100" y="120" width="80" height="20" rx="2" fill="#d1fae5" stroke="#10b981" class="anim-right" style="--dist: 340px; animation-duration: 1.5s;"/>
+                            <text x="140" y="134" font-family="Arial" font-size="10" fill="#047857" text-anchor="middle" class="anim-right" style="--dist: 340px; animation-duration: 1.5s;">Data</text>
+
+                            <rect x="420" y="150" width="80" height="20" rx="2" fill="#d1fae5" stroke="#10b981" class="anim-left" style="--dist: 340px; animation-duration: 1.5s; animation-delay: 0.7s;"/>
+                            <text x="460" y="164" font-family="Arial" font-size="10" fill="#047857" text-anchor="middle" class="anim-left" style="--dist: 340px; animation-duration: 1.5s; animation-delay: 0.7s;">Data</text>
+                        </g>
+
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-2" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+             <!-- Quiz Tab 2 -->
+             <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Looking at the communication sequence, which frame is sent unconditionally by the Access Point to announce its presence to all devices?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="correct" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>A) Beacon Frame</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>B) Probe request</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>C) Association response</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(2, 'A) Beacon Frame', 'إطارات التنبيه (Beacon Frames) يتم بثها باستمرار من قبل نقطة الوصول (AP) للإعلان عن وجود الشبكة ومعلوماتها (مثل الـ SSID) للأجهزة المحيطة.')" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-2" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: Communication Flow (List) -->
+        <!-- ========================================== -->
+        <div id="tab-3" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-3xl font-semibold">
+                    Wi-Fi Communication Flow
+                </div>
+                
+                <div class="p-8 bg-white">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-2xl text-slate-800">
+                        <!-- Left Column -->
+                        <ul class="list-none space-y-6 pl-4">
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-1" class="trackable-text">Client Device</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-2" class="trackable-text">Access Point</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-3" class="trackable-text">Beacon Frame</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-4" class="trackable-text">Probe request</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-5" class="trackable-text">Probe response</span>
+                            </li>
+                        </ul>
+
+                        <!-- Right Column -->
+                        <ul class="list-none space-y-6 pl-4">
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-6" class="trackable-text">Authentication request</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-7" class="trackable-text">Authentication response</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-8" class="trackable-text">Association request</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-9" class="trackable-text">Association response</span>
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-indigo-900 mr-4 text-xl">●</span>
+                                <span id="t3-text-10" class="trackable-text">Data</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Panel Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-indigo-600 overflow-hidden flex flex-col">
+                <div class="bg-indigo-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-indigo-900 text-lg">ارتباط هذا التسلسل بهجوم التنصت (Eavesdropping)</span>
+                    <button id="btn-next-3" onclick="advanceStep(3)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-3" class="w-full h-64 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 250" class="w-full h-full max-w-2xl">
+                        
+                        <!-- Base Layout -->
+                        <rect x="50" y="50" width="60" height="40" rx="4" fill="#3b82f6"/>
+                        <text x="80" y="75" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle">Client</text>
+                        
+                        <rect x="490" y="50" width="60" height="40" rx="4" fill="#f97316"/>
+                        <text x="520" y="75" font-family="Arial" font-size="12" font-weight="bold" fill="white" text-anchor="middle">AP</text>
+                        
+                        <line x1="110" y1="70" x2="490" y2="70" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4,2"/>
+
+                        <!-- Step 1: The entire setup -->
+                        <g class="svg-elem show-s1">
+                            <text x="300" y="30" font-family="Arial" font-size="12" font-weight="bold" fill="#4b5563" text-anchor="middle">The Components & The Sequence</text>
+                            <rect x="250" y="90" width="100" height="80" rx="5" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/>
+                            <text x="300" y="110" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">1. Discover</text>
+                            <text x="300" y="130" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">2. Authenticate</text>
+                            <text x="300" y="150" font-family="Arial" font-size="10" fill="#4b5563" text-anchor="middle">3. Associate</text>
+                        </g>
+
+                        <!-- Step 2: The Data Phase (Vulnerability) -->
+                        <g class="svg-elem show-s2">
+                            <text x="300" y="30" font-family="Arial" font-size="14" font-weight="bold" fill="#047857" text-anchor="middle">Connection Established: Data Phase</text>
+                            
+                            <rect x="150" y="60" width="80" height="20" rx="2" fill="#d1fae5" stroke="#10b981" class="anim-right" style="--dist: 250px;"/>
+                            <text x="190" y="74" font-family="Arial" font-size="10" font-weight="bold" fill="#047857" text-anchor="middle" class="anim-right" style="--dist: 250px;">Data Packets</text>
+                        </g>
+
+                        <!-- Step 3: Eavesdropping -->
+                        <g class="svg-elem show-s3">
+                            <text x="300" y="30" font-family="Arial" font-size="14" font-weight="bold" fill="#dc2626" text-anchor="middle">The Threat: Wi-Fi Eavesdropping</text>
+                            
+                            <!-- Attacker -->
+                            <rect x="270" y="160" width="60" height="50" rx="5" fill="#fca5a5" stroke="#dc2626" stroke-width="2"/>
+                            <text x="300" y="195" font-family="Arial" font-size="20" text-anchor="middle">👺</text>
+                            <text x="300" y="230" font-family="Arial" font-size="12" font-weight="bold" fill="#991b1b" text-anchor="middle">Sniffer</text>
+
+                            <!-- Capturing radio waves -->
+                            <path d="M 300 160 Q 250 110 200 80" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2" fill="none"/>
+                            <text x="240" y="130" font-family="Arial" font-size="10" font-weight="bold" fill="#dc2626" text-anchor="middle" transform="rotate(-30 240 130)">Capturing Air Traffic</text>
+                        </g>
+
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-3" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tab 3 -->
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Once the "Association" phase is complete and the "Data" phase begins, why is Wi-Fi particularly vulnerable to eavesdropping compared to a wired network?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>A) Because routers are slower than switches.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="correct" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>B) Because Data packets are broadcast through the air (radio waves) and can be intercepted by anyone in range.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-indigo-600">
+                        <span>C) Because Wi-Fi does not use MAC addresses.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(3, 'B', 'الشبكات اللاسلكية تعتمد على موجات الراديو التي تنتشر في الهواء، مما يعني أن أي جهاز (Sniffer) موجود في النطاق الجغرافي للشبكة يمكنه التقاط حزم البيانات (Data) المارة بين العميل ونقطة الوصول.')" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-3" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data for explanations (Arabic content corresponding to each step)
+        const explanations = {
+            1: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>Access Point (AP):</strong> نقطة الوصول، وهي العقدة المركزية أو الجهاز الأساسي (مثل الراوتر) الذي يربط الأجهزة اللاسلكية بالشبكة وفقاً لمعيار 802.11." },
+                { id: 2, text: "<strong>SSID:</strong> مُعرّف مجموعة الخدمات. هو بكل بساطة 'اسم الشبكة' الذي تراه عندما تبحث عن شبكة واي فاي بهاتفك، ويتكون من نص مقروء للبشر يصل طوله إلى 32 بايت." },
+                { id: 3, text: "<strong>BSSID:</strong> هو العنوان الفيزيائي (MAC Address) لرقاقة الواي فاي الموجودة داخل نقطة الوصول (AP). وغالباً ما يكون عشوائياً للتمييز الدقيق بين الأجهزة." },
+                { id: 4, text: "<strong>Channel Number:</strong> رقم القناة. بما أن الشبكات اللاسلكية تستخدم موجات الراديو، فالقناة تمثل النطاق الترددي المحدد (Radio Frequency) الذي تستخدمه نقطة الوصول لنقل البيانات لتجنب التداخل." }
+            ],
+            2: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>مرحلة الاستكشاف (Discovery):</strong> تبدأ بنقطة الوصول التي تبث 'إطارات تنبيه' (Beacon Frames) تعلن فيها عن وجودها. وفي المقابل، قد يرسل العميل 'طلب سبر' (Probe Request) للبحث عن الشبكات، فترد نقطة الوصول بـ (Probe Response)." },
+                { id: 2, text: "<strong>مرحلة المصادقة (Authentication):</strong> بعد إيجاد الشبكة، يرسل العميل طلب مصادقة للتحقق من هويته (سواء كانت شبكة مفتوحة أو بكلمة مرور)، وترد نقطة الوصول بالقبول أو الرفض." },
+                { id: 3, text: "<strong>مرحلة الارتباط (Association):</strong> بعد نجاح المصادقة، يطلب العميل رسمياً الانضمام للشبكة (Assoc Request)، فترد نقطة الوصول بتأكيد الارتباط (Assoc Response) وتخصيص موارد له." },
+                { id: 4, text: "<strong>مرحلة تبادل البيانات (Data):</strong> الآن أصبحت القناة مفتوحة، ويبدأ التدفق الفعلي والمستمر لحزم البيانات (Data Packets) بين الجهازين." }
+            ],
+            3: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>عناصر وعمليات الاتصال:</strong> هذه القائمة تلخص كل العناصر التي تحدثنا عنها: الطرفان الأساسيان (Client و AP) والخطوات التسلسلية الستة اللازمة لبناء الجلسة (Discovery -> Auth -> Assoc)." },
+                { id: 2, text: "<strong>الهدف النهائي (Data):</strong> الهدف من كل هذه الخطوات هو الوصول لمرحلة تبادل البيانات (Data). وهنا يكمن جوهر موضوعنا الأساسي." },
+                { id: 3, text: "<strong>الخطر - التنصت (Eavesdropping):</strong> بمجرد بدء تدفق البيانات في الهواء، يصبح من الممكن للمهاجمين (Sniffers) استخدام أدوات معينة لالتقاط هذه الحزم הרاديوية خفيةً والتنصت على محتواها إذا لم تكن مشفرة بشكل قوي." }
+            ]
+        };
+
+        const state = {
+            1: { current: 0, total: 4 },
+            2: { current: 0, total: 4 },
+            3: { current: 0, total: 3 }
+        };
+
+        function switchTab(tabIndex) {
+            // Update Buttons
+            for(let i=1; i<=3; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if(i === tabIndex) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('inactive');
+                }
+            }
+
+            // Update Content
+            for(let i=1; i<=3; i++) {
+                const content = document.getElementById(`tab-${i}`);
+                if(i === tabIndex) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            }
+        }
+
+        function advanceStep(tabIndex) {
+            let s = state[tabIndex];
+            s.current++;
+            
+            if (s.current > s.total) {
+                s.current = 1; // Reset
+            }
+
+            // Update Button Text
+            const btnText = document.querySelector(`#btn-next-${tabIndex} span`);
+            if (s.current === s.total) {
+                btnText.innerText = 'إعادة الشرح';
+            } else {
+                btnText.innerText = 'الخطوة التالية';
+            }
+
+            // Highlight English Text
+            for(let i=1; i<=10; i++) { // Max elements to clear
+                const textEl = document.getElementById(`t${tabIndex}-text-${i}`);
+                const headEl = document.getElementById(`t${tabIndex}-head-${i}`);
+                if(textEl) textEl.classList.remove('active');
+                if(headEl) headEl.classList.replace('bg-indigo-800', 'bg-indigo-500'); // reset header color if used
+            }
+            
+            // For complex slides, highlight logically mapped texts
+            if (tabIndex === 1) {
+                const activeText = document.getElementById(`t1-text-${s.current}`);
+                const activeHead = document.getElementById(`t1-head-${s.current}`);
+                if (activeText) activeText.classList.add('active');
+            } else if (tabIndex === 2) {
+                if (s.current === 1) { document.getElementById('t2-text-1').classList.add('active'); document.getElementById('t2-text-2').classList.add('active'); document.getElementById('t2-text-3').classList.add('active'); }
+                if (s.current === 2) { document.getElementById('t2-text-4').classList.add('active'); document.getElementById('t2-text-5').classList.add('active'); }
+                if (s.current === 3) { document.getElementById('t2-text-6').classList.add('active'); document.getElementById('t2-text-7').classList.add('active'); }
+                if (s.current === 4) { document.getElementById('t2-text-8').classList.add('active'); }
+            } else if (tabIndex === 3) {
+                 if (s.current === 1) { 
+                     [1,2,3,4,5,6,7,8,9].forEach(id => document.getElementById(`t3-text-${id}`).classList.add('active'));
+                 }
+                 if (s.current === 2) { document.getElementById('t3-text-10').classList.add('active'); }
+                 if (s.current === 3) { document.getElementById('t3-text-10').classList.add('active'); }
+            }
+
+            // Update Arabic Text
+            const expBox = document.getElementById(`exp-${tabIndex}`);
+            expBox.style.opacity = 0;
+            setTimeout(() => {
+                expBox.innerHTML = explanations[tabIndex][s.current].text;
+                expBox.style.opacity = 1;
+            }, 300);
+
+            // Update SVG Classes
+            const svgContainer = document.getElementById(`svg-container-${tabIndex}`);
+            svgContainer.className = `w-full h-64 bg-gray-50 flex justify-center items-center relative border-b transition-all duration-500 step-${s.current}`;
+        }
+
+        function checkQuiz(tabIndex, correctValue, explanation) {
+            const selected = document.querySelector(`input[name="q${tabIndex}"]:checked`);
+            const feedbackBox = document.getElementById(`feed-${tabIndex}`);
+            
+            if (!selected) {
+                alert("الرجاء اختيار إجابة أولاً.");
+                return;
+            }
+
+            feedbackBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (selected.value === 'correct') {
+                feedbackBox.classList.add('bg-green-100', 'text-green-800');
+                feedbackBox.innerHTML = `<strong>إجابة صحيحة! 🎉</strong><br>الإجابة النموذجية: <strong>${correctValue}</strong>.<br>${explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800');
+                feedbackBox.innerHTML = `<strong>إجابة خاطئة.</strong><br>الرجاء المحاولة مرة أخرى وتذكر المفاهيم المذكورة في الشرح التفاعلي.`;
+            }
+        }
+    </script>
+</body>
+</html>

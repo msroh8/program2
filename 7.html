@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Network Security - DoS and DDoS Attacks</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Tabs Styling */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #0f3a6a;
+            color: white;
+            border-color: #0f3a6a;
+        }
+        .tab-btn.inactive {
+            background-color: white;
+            color: #4b5563;
+            border-color: #d1d5db;
+        }
+        .tab-btn.inactive:hover {
+            background-color: #f3f4f6;
+        }
+
+        /* تنسيق النص القابل للتظليل */
+        .trackable-text {
+            transition: all 0.4s ease;
+            border-radius: 4px;
+            padding: 2px 4px;
+            border-bottom: 2px solid transparent;
+        }
+        .trackable-text.active {
+            background-color: #fef08a;
+            border-bottom: 2px solid #eab308;
+            font-weight: 500;
+            color: #1e3a8a;
+        }
+
+        .slide-container {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .slide-header { background-color: #3730a3; color: white; }
+        
+        /* Custom Boxes */
+        .box-blue-header { background-color: #6366f1; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-blue-body { background-color: #e0e7ff; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+        
+        .box-red-header { background-color: #f87171; color: white; padding: 6px 16px; font-size: 1.25rem; font-weight: 500; border-top-left-radius: 6px; border-top-right-radius: 6px;}
+        .box-red-body { background-color: #fee2e2; padding: 16px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); color: #111827; }
+
+        .arabic-text {
+            direction: rtl;
+            font-family: 'Segoe UI Arabic', 'Tajawal', Arial, sans-serif;
+        }
+
+        /* SVG Elements Visibility Control */
+        .svg-elem { opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; }
+        
+        /* Tab 1 Steps */
+        #svg-container-1.step-1 .show-s1,
+        #svg-container-1.step-2 .show-s1, #svg-container-1.step-2 .show-s2 { opacity: 1; }
+
+        /* Tab 2 Steps */
+        #svg-container-2.step-1 .show-s1,
+        #svg-container-2.step-2 .show-s1, #svg-container-2.step-2 .show-s2 { opacity: 1; }
+
+        /* Tab 3 Steps */
+        #svg-container-3.step-1 .show-s1,
+        #svg-container-3.step-2 .show-s2,
+        #svg-container-3.step-3 .show-s3 { opacity: 1; } /* Independent scenes */
+
+        /* Animations */
+        @keyframes floodRight {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(var(--tx, 150px)); opacity: 0; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-2deg); }
+            75% { transform: translateX(5px) rotate(2deg); }
+        }
+        @keyframes popUp {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes pulseAlert {
+            0%, 100% { fill: #ef4444; }
+            50% { fill: #fca5a5; }
+        }
+        @keyframes spinGear {
+            100% { transform: rotate(360deg); }
+        }
+
+        .anim-flood { animation: floodRight 0.5s linear infinite; }
+        .anim-shake { animation: shake 0.3s ease-in-out infinite; }
+        .anim-pop { animation: popUp 0.5s ease-out forwards; }
+        .anim-pulse { animation: pulseAlert 1s infinite; }
+        .anim-spin { animation: spinGear 2s linear infinite; transform-origin: center; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-5xl space-y-6">
+
+        <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 rtl:space-x-reverse justify-center border-b-2 border-gray-300 pb-4" dir="rtl">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn active px-4 py-3 rounded-lg font-bold border shadow-sm text-center text-sm md:text-base">
+                1. Def & Targets
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn inactive px-4 py-3 rounded-lg font-bold border shadow-sm text-center text-sm md:text-base">
+                2. DoS vs DDoS
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn inactive px-4 py-3 rounded-lg font-bold border shadow-sm text-center text-sm md:text-base">
+                3. Types of DDoS
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: DoS and DDoS Attacks (Def & Targets)-->
+        <!-- ========================================== -->
+        <div id="tab-1" class="tab-content active space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    DoS and DDoS Attacks
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box: Definition -->
+                    <div>
+                        <div class="box-blue-header">Definition</div>
+                        <div class="box-blue-body text-lg leading-relaxed">
+                            <span id="t1-text-1" class="trackable-text font-medium">A DoS or DDoS attack interrupts the host, temporarily or indefinitely.</span>
+                        </div>
+                    </div>
+
+                    <!-- Red Box: Typical Targets -->
+                    <div>
+                        <div class="box-red-header">Typical Targets</div>
+                        <div class="box-red-body text-lg space-y-3">
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 rounded-full bg-red-600 mr-3 shadow-inner"></div>
+                                <span id="t1-text-2" class="trackable-text">Mission-critical web servers</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 rounded-full bg-red-600 mr-3 shadow-inner"></div>
+                                <span id="t1-text-3" class="trackable-text">Banks</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 rounded-full bg-red-600 mr-3 shadow-inner"></div>
+                                <span id="t1-text-4" class="trackable-text">Credit card payment gateways</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">الشرح التفاعلي: الفكرة والأهداف</span>
+                    <button id="btn-next-1" onclick="advanceStep(1)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-1" class="w-full h-56 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 220" class="w-full h-full max-w-2xl">
+                        <!-- Server Base -->
+                        <rect x="400" y="60" width="80" height="100" rx="6" fill="#3b82f6" id="t1-server" transition="all 0.3s"/>
+                        <text x="440" y="115" font-family="Arial" font-size="14" font-weight="bold" fill="white" text-anchor="middle">Server</text>
+                        
+                        <!-- Normal User -->
+                        <rect x="50" y="30" width="50" height="40" rx="4" fill="#10b981"/>
+                        <text x="75" y="55" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">User</text>
+                        <path d="M 110 50 Q 250 50 390 100" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4,2"/>
+                        <circle cx="250" cy="65" r="4" fill="#10b981" class="anim-flood" style="--tx: 140px; animation-duration: 2s;"/>
+
+                        <!-- Step 1: Interruption -->
+                        <g class="svg-elem show-s1">
+                            <rect x="50" y="120" width="50" height="40" rx="4" fill="#ef4444"/>
+                            <text x="75" y="145" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Attacker</text>
+                            
+                            <!-- Flood of packets -->
+                            <rect x="110" y="130" width="20" height="6" fill="#ef4444" class="anim-flood" style="--tx: 280px;"/>
+                            <rect x="110" y="140" width="20" height="6" fill="#ef4444" class="anim-flood" style="--tx: 280px; animation-delay: 0.1s;"/>
+                            <rect x="110" y="150" width="20" height="6" fill="#ef4444" class="anim-flood" style="--tx: 280px; animation-delay: 0.2s;"/>
+                            
+                            <text x="250" y="170" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">Massive Traffic</text>
+                            
+                            <!-- Overload Effect on Server -->
+                            <rect x="400" y="60" width="80" height="100" rx="6" fill="#fca5a5" class="anim-shake opacity-80"/>
+                            <text x="440" y="180" font-family="Arial" font-size="14" font-weight="bold" fill="#dc2626" text-anchor="middle">INTERRUPTED 💥</text>
+                        </g>
+
+                        <!-- Step 2: Typical Targets popups -->
+                        <g class="svg-elem show-s2">
+                            <!-- Overlay to dim background slightly -->
+                            <rect x="0" y="0" width="600" height="220" fill="white" opacity="0.6"/>
+                            
+                            <!-- Targets -->
+                            <rect x="100" y="80" width="100" height="60" rx="8" fill="#3b82f6" class="anim-pop"/>
+                            <text x="150" y="105" font-family="Arial" font-size="24" text-anchor="middle" class="anim-pop">🌐</text>
+                            <text x="150" y="125" font-family="Arial" font-size="10" font-weight="bold" fill="white" text-anchor="middle" class="anim-pop">Web Servers</text>
+
+                            <rect x="250" y="80" width="100" height="60" rx="8" fill="#f59e0b" class="anim-pop" style="animation-delay: 0.2s;"/>
+                            <text x="300" y="105" font-family="Arial" font-size="24" text-anchor="middle" class="anim-pop" style="animation-delay: 0.2s;">🏦</text>
+                            <text x="300" y="125" font-family="Arial" font-size="10" font-weight="bold" fill="white" text-anchor="middle" class="anim-pop" style="animation-delay: 0.2s;">Banks</text>
+
+                            <rect x="400" y="80" width="100" height="60" rx="8" fill="#10b981" class="anim-pop" style="animation-delay: 0.4s;"/>
+                            <text x="450" y="105" font-family="Arial" font-size="24" text-anchor="middle" class="anim-pop" style="animation-delay: 0.4s;">💳</text>
+                            <text x="450" y="125" font-family="Arial" font-size="10" font-weight="bold" fill="white" text-anchor="middle" class="anim-pop" style="animation-delay: 0.4s;">Payment Gateways</text>
+                            
+                            <text x="300" y="50" font-family="Arial" font-size="16" font-weight="bold" fill="#1f2937" text-anchor="middle">Targets: Financial & Critical Infrastructure</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-1" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: What is the primary goal of a DoS or DDoS attack?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) To steal credit card information from databases.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) To interrupt the host and deny service to legitimate users.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q1" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) To encrypt the server's hard drive for ransom.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(1, 'B', 'هجمات حجب الخدمة (DoS/DDoS) لا تهدف عادةً لسرقة البيانات أو تشفيرها، بل تهدف إلى تعطيل النظام (Interrupt the host) وجعله غير قادر على تقديم الخدمة للمستخدمين الشرعيين، سواء بشكل مؤقت أو دائم.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-1" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: DoS and DDoS Attacks (Diagram) -->
+        <!-- ========================================== -->
+        <div id="tab-2" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    DoS and DDoS Attacks (Diagram)
+                </div>
+                
+                <!-- Recreation of the static diagram -->
+                <div class="p-6 bg-white flex flex-col items-center border-b">
+                    <div class="w-full max-w-3xl bg-white relative flex flex-col items-center justify-around py-8" style="min-height: 450px;">
+                        
+                        <!-- Top Section: DoS -->
+                        <div class="w-full flex justify-between items-center px-16 mb-8">
+                            <div class="flex flex-col items-center">
+                                <h4 class="font-bold text-xl mb-4">DoS attack</h4>
+                                <!-- PC Icon -->
+                                <div class="w-16 h-12 border-4 border-gray-700 rounded-sm relative">
+                                    <div class="absolute -left-6 top-0 w-4 h-12 bg-gray-500 rounded-l"></div>
+                                    <div class="absolute -top-6 right-0 w-6 h-6 bg-blue-400"></div>
+                                    <div class="absolute -top-6 right-6 w-6 h-6 bg-blue-300"></div>
+                                    <div class="absolute -top-12 right-0 w-6 h-6 bg-blue-200"></div>
+                                    <div class="absolute -top-12 right-6 w-6 h-6 bg-blue-100"></div>
+                                </div>
+                                <div class="w-20 h-2 bg-gray-700 mt-1"></div>
+                                <span class="text-sm mt-2 text-center leading-tight">Single<br>system</span>
+                            </div>
+
+                            <div class="flex flex-col items-center justify-center flex-grow px-8">
+                                <span class="text-sm text-center mb-1">Attack from single<br>system</span>
+                                <div class="w-full border-t-2 border-black relative">
+                                    <div class="absolute right-0 -top-1.5 w-3 h-3 border-t-2 border-r-2 border-black transform rotate-45"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col items-center">
+                                <div class="w-12 h-20 bg-gray-700 rounded flex items-center justify-center relative mt-10">
+                                    <!-- Server lines -->
+                                    <div class="absolute top-2 w-8 h-1 bg-white opacity-50"></div>
+                                    <div class="absolute top-4 w-8 h-1 bg-white opacity-50"></div>
+                                    <!-- Embedded screen -->
+                                    <div class="absolute -right-6 bottom-2 w-12 h-8 border-2 border-gray-500 bg-white rounded-sm"></div>
+                                </div>
+                                <span class="text-sm mt-2 text-center leading-tight">Application<br>resource/server</span>
+                            </div>
+                        </div>
+
+                        <!-- Divider -->
+                        <div class="w-full border-b border-gray-200 my-4"></div>
+
+                        <!-- Bottom Section: DDoS -->
+                        <div class="w-full flex justify-between items-center px-16 mt-4">
+                            <div class="flex flex-col items-center space-y-4">
+                                <h4 class="font-bold text-xl mb-2">DDoS attack</h4>
+                                <!-- PC Icons Stack -->
+                                <div class="w-12 h-10 border-4 border-gray-700 rounded-sm relative">
+                                    <div class="absolute -left-4 top-0 w-3 h-10 bg-gray-500 rounded-l"></div>
+                                    <div class="absolute -top-4 right-0 w-4 h-4 bg-blue-400"></div>
+                                </div>
+                                <div class="w-12 h-10 border-4 border-gray-700 rounded-sm relative">
+                                    <div class="absolute -left-4 top-0 w-3 h-10 bg-gray-500 rounded-l"></div>
+                                </div>
+                                <div class="w-12 h-10 border-4 border-gray-700 rounded-sm relative">
+                                    <div class="absolute -left-4 top-0 w-3 h-10 bg-gray-500 rounded-l"></div>
+                                    <div class="absolute bottom-0 right-0 w-4 h-4 bg-blue-400"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col items-center justify-center flex-grow px-8 space-y-8">
+                                <span class="text-sm text-center -mt-8 absolute">Multiple attacks from multiple<br>systems in distributed<br>locations</span>
+                                <div class="w-full border-t-2 border-black relative">
+                                    <div class="absolute right-0 -top-1.5 w-3 h-3 border-t-2 border-r-2 border-black transform rotate-45"></div>
+                                </div>
+                                <div class="w-full border-t-2 border-black relative">
+                                    <div class="absolute right-0 -top-1.5 w-3 h-3 border-t-2 border-r-2 border-black transform rotate-45"></div>
+                                </div>
+                                <div class="w-full border-t-2 border-black relative">
+                                    <div class="absolute right-0 -top-1.5 w-3 h-3 border-t-2 border-r-2 border-black transform rotate-45"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col items-center pt-16">
+                                <div class="w-12 h-20 bg-gray-700 rounded flex items-center justify-center relative">
+                                    <!-- Server lines -->
+                                    <div class="absolute top-2 w-8 h-1 bg-white opacity-50"></div>
+                                    <div class="absolute top-4 w-8 h-1 bg-white opacity-50"></div>
+                                    <!-- Embedded screen -->
+                                    <div class="absolute -right-6 bottom-2 w-12 h-8 border-2 border-gray-500 bg-white rounded-sm"></div>
+                                </div>
+                                <span class="text-sm mt-2 text-center leading-tight">Application<br>resource/server</span>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="mt-4 text-xl text-blue-900 font-medium tracking-wide">Figure: Distributed Denial of Service (DDoS) Attack</div>
+                </div>
+            </div>
+
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">تحريك المخطط: DoS مقابل DDoS</span>
+                    <button id="btn-next-2" onclick="advanceStep(2)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-2" class="w-full h-64 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 260" class="w-full h-full max-w-2xl">
+                        <!-- Server (Right Side) -->
+                        <rect x="450" y="80" width="80" height="100" rx="6" fill="#3b82f6" id="t2-server" class="transition-all duration-300"/>
+                        <text x="490" y="135" font-family="Arial" font-size="14" font-weight="bold" fill="white" text-anchor="middle">Server</text>
+                        <!-- Server Health Bar -->
+                        <rect x="450" y="60" width="80" height="8" rx="4" fill="#d1d5db"/>
+                        <rect x="450" y="60" width="80" height="8" rx="4" fill="#10b981" id="health-bar" class="transition-all duration-300"/>
+
+                        <!-- Step 1: DoS Attack -->
+                        <g class="svg-elem show-s1">
+                            <rect x="50" y="110" width="50" height="40" rx="4" fill="#ef4444"/>
+                            <text x="75" y="135" font-family="Arial" font-size="10" fill="white" font-weight="bold" text-anchor="middle">Attacker</text>
+                            
+                            <!-- Single Stream -->
+                            <rect x="110" y="125" width="30" height="10" fill="#ef4444" class="anim-flood" style="--tx: 300px; animation-duration: 0.8s;"/>
+                            <text x="250" y="115" font-family="Arial" font-size="14" font-weight="bold" fill="#dc2626" text-anchor="middle">Single Source (DoS)</text>
+                        </g>
+
+                        <!-- Step 2: DDoS Attack (Distributed) -->
+                        <g class="svg-elem show-s2">
+                            <!-- Botnet / Multiple Attackers -->
+                            <rect x="50" y="20" width="50" height="40" rx="4" fill="#ef4444"/>
+                            <rect x="50" y="110" width="50" height="40" rx="4" fill="#ef4444"/>
+                            <rect x="50" y="200" width="50" height="40" rx="4" fill="#ef4444"/>
+                            
+                            <!-- Massive Distributed Streams -->
+                            <rect x="110" y="35" width="40" height="10" fill="#ef4444" class="anim-flood" style="--tx: 300px; transform: rotate(15deg); animation-duration: 0.4s;"/>
+                            <rect x="110" y="125" width="40" height="10" fill="#ef4444" class="anim-flood" style="--tx: 300px; animation-duration: 0.3s;"/>
+                            <rect x="110" y="215" width="40" height="10" fill="#ef4444" class="anim-flood" style="--tx: 300px; transform: rotate(-15deg); animation-duration: 0.5s;"/>
+                            
+                            <!-- More streams to simulate scale -->
+                            <rect x="150" y="55" width="40" height="10" fill="#fca5a5" class="anim-flood" style="--tx: 250px; transform: rotate(10deg); animation-duration: 0.2s;"/>
+                            <rect x="150" y="185" width="40" height="10" fill="#fca5a5" class="anim-flood" style="--tx: 250px; transform: rotate(-10deg); animation-duration: 0.35s;"/>
+
+                            <text x="250" y="250" font-family="Arial" font-size="14" font-weight="bold" fill="#991b1b" text-anchor="middle">Multiple Distributed Sources (DDoS)</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-2" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: What is the main difference between a DoS and a DDoS attack as shown in the diagram?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) DoS attacks target databases, while DDoS targets web servers.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) DoS uses a single attacking system, whereas DDoS uses multiple distributed systems.</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q2" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) DoS is faster and more destructive than DDoS.</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(2, 'B', 'الفرق الجوهري يكمن في مصدر الهجوم. هجوم DoS ينطلق من جهاز واحد (Single system)، مما يسهل حظره. بينما هجوم DDoS الموزع ينطلق من أجهزة متعددة وموزعة جغرافياً (Botnet)، مما يجعل إيقافه تحدياً كبيراً وصعباً جداً.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-2" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: Types of DDoS Attacks -->
+        <!-- ========================================== -->
+        <div id="tab-3" class="tab-content space-y-6">
+            <div class="slide-container w-full rounded-lg overflow-hidden">
+                <div class="slide-header px-6 py-4 text-2xl font-semibold">
+                    Types of DDoS Attacks
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- Blue Box 1: Smurf -->
+                    <div>
+                        <div class="bg-blue-500 color-white px-4 py-2 text-xl font-bold text-white rounded-t-md">Smurf Attack</div>
+                        <div class="bg-blue-100 p-4 rounded-b-md text-lg shadow-sm border border-blue-200">
+                            <span id="t3-text-1" class="trackable-text">Sends packets spoofing victim's source IP. When devices respond, traffic slows target until unusable.</span>
+                        </div>
+                    </div>
+
+                    <!-- Blue Box 2: SYN Flood -->
+                    <div>
+                        <div class="bg-blue-500 color-white px-4 py-2 text-xl font-bold text-white rounded-t-md">SYN Flood</div>
+                        <div class="bg-blue-100 p-4 rounded-b-md text-lg shadow-sm border border-blue-200">
+                            <span id="t3-text-2" class="trackable-text">Opens many connections with target server and never closes them. Server resources are exhausted.</span>
+                        </div>
+                    </div>
+
+                    <!-- Blue Box 3: Layer 7 -->
+                    <div>
+                        <div class="bg-blue-500 color-white px-4 py-2 text-xl font-bold text-white rounded-t-md">Layer 7 DDoS</div>
+                        <div class="bg-blue-100 p-4 rounded-b-md text-lg shadow-sm border border-blue-200">
+                            <span id="t3-text-3" class="trackable-text">Targets a specific service instead of entire network. Becoming increasingly common.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-white rounded-lg shadow-md border-t-4 border-blue-500 overflow-hidden flex flex-col">
+                <div class="bg-blue-50 p-4 flex justify-between items-center border-b arabic-text">
+                    <span class="font-bold text-blue-800 text-lg">تحريك المخطط: تفكيك تقنيات الهجوم</span>
+                    <button id="btn-next-3" onclick="advanceStep(3)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition shadow-lg flex items-center gap-2">
+                        <span>ابدأ الشرح</span>
+                    </button>
+                </div>
+                <div id="svg-container-3" class="w-full h-64 bg-gray-50 flex justify-center items-center step-0 border-b relative">
+                    <svg viewBox="0 0 600 260" class="w-full h-full max-w-2xl">
+                        
+                        <!-- SCENE 1: Smurf Attack -->
+                        <g class="svg-elem show-s1">
+                            <rect x="50" y="100" width="40" height="30" rx="4" fill="#ef4444"/>
+                            <text x="70" y="145" font-family="Arial" font-size="10" font-weight="bold" text-anchor="middle">Attacker</text>
+                            <text x="70" y="155" font-family="Courier New" font-size="8" fill="#ef4444" text-anchor="middle">IP: Victim</text> <!-- Spoofed -->
+
+                            <!-- Amplifier Network -->
+                            <ellipse cx="250" cy="115" rx="40" ry="60" fill="#93c5fd" opacity="0.3" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4,2"/>
+                            <text x="250" y="45" font-family="Arial" font-size="12" font-weight="bold" fill="#1e3a8a" text-anchor="middle">Amplifier Network</text>
+                            
+                            <!-- Request to network -->
+                            <path d="M 100 115 L 200 115" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2"/>
+                            <text x="150" y="105" font-family="Arial" font-size="10" fill="#dc2626" text-anchor="middle">Spoofed Ping (Broadcast)</text>
+
+                            <!-- Massive Reply to Victim -->
+                            <rect x="480" y="90" width="60" height="50" rx="6" fill="#10b981"/>
+                            <text x="510" y="160" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Victim</text>
+                            
+                            <rect x="300" y="80" width="30" height="6" fill="#ef4444" class="anim-flood" style="--tx: 150px; animation-duration: 0.5s;"/>
+                            <rect x="300" y="100" width="30" height="6" fill="#ef4444" class="anim-flood" style="--tx: 150px; animation-duration: 0.4s;"/>
+                            <rect x="300" y="120" width="30" height="6" fill="#ef4444" class="anim-flood" style="--tx: 150px; animation-duration: 0.6s;"/>
+                            <rect x="300" y="140" width="30" height="6" fill="#ef4444" class="anim-flood" style="--tx: 150px; animation-duration: 0.3s;"/>
+                            
+                            <text x="390" y="70" font-family="Arial" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">Massive Replies (Amplification)</text>
+                        </g>
+
+                        <!-- SCENE 2: SYN Flood -->
+                        <g class="svg-elem show-s2">
+                            <rect x="100" y="100" width="50" height="40" rx="4" fill="#ef4444"/>
+                            <text x="125" y="155" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Attacker</text>
+
+                            <rect x="400" y="80" width="80" height="100" rx="6" fill="#3b82f6"/>
+                            <text x="440" y="195" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Server</text>
+                            
+                            <!-- Server Resources (Slots) -->
+                            <rect x="410" y="90" width="60" height="15" fill="#fca5a5" class="anim-pulse"/>
+                            <text x="440" y="102" font-family="Arial" font-size="10" fill="#991b1b" font-weight="bold" text-anchor="middle">SYN rcvd</text>
+                            <rect x="410" y="110" width="60" height="15" fill="#fca5a5" class="anim-pulse" style="animation-delay: 0.2s"/>
+                            <text x="440" y="122" font-family="Arial" font-size="10" fill="#991b1b" font-weight="bold" text-anchor="middle">SYN rcvd</text>
+                            <rect x="410" y="130" width="60" height="15" fill="#fca5a5" class="anim-pulse" style="animation-delay: 0.4s"/>
+                            <text x="440" y="142" font-family="Arial" font-size="10" fill="#991b1b" font-weight="bold" text-anchor="middle">SYN rcvd</text>
+                            <rect x="410" y="150" width="60" height="15" fill="#fca5a5" class="anim-pulse" style="animation-delay: 0.6s"/>
+                            <text x="440" y="162" font-family="Arial" font-size="10" fill="#991b1b" font-weight="bold" text-anchor="middle">SYN rcvd</text>
+
+                            <!-- Endless SYNs -->
+                            <path d="M 160 120 L 380 120" stroke="#dc2626" stroke-width="3" fill="none"/>
+                            <polygon points="375,115 385,120 375,125" fill="#dc2626"/>
+                            <text x="270" y="110" font-family="Courier New" font-size="12" font-weight="bold" fill="#dc2626" text-anchor="middle">SYN, SYN, SYN...</text>
+                            
+                            <text x="270" y="140" font-family="Arial" font-size="12" font-weight="bold" fill="#4b5563" text-anchor="middle">No ACK returned. Connections stay half-open.</text>
+                            <text x="270" y="160" font-family="Arial" font-size="12" font-weight="bold" fill="#991b1b" text-anchor="middle">Server resources exhausted!</text>
+                        </g>
+
+                        <!-- SCENE 3: Layer 7 DDoS -->
+                        <g class="svg-elem show-s3">
+                            <rect x="80" y="100" width="50" height="40" rx="4" fill="#ef4444"/>
+                            <text x="105" y="155" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Botnet</text>
+
+                            <rect x="420" y="80" width="80" height="100" rx="6" fill="#8b5cf6"/>
+                            <text x="460" y="195" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Web / DB Server</text>
+
+                            <!-- Legitimate-looking request -->
+                            <path d="M 140 120 L 400 120" stroke="#4b5563" stroke-width="2" fill="none"/>
+                            <polygon points="395,115 405,120 395,125" fill="#4b5563"/>
+                            <text x="270" y="105" font-family="Courier New" font-size="12" font-weight="bold" fill="#4b5563" text-anchor="middle">HTTP GET /search?q=complex</text>
+
+                            <!-- Server overworking (spinning gears) -->
+                            <g transform="translate(460, 130)">
+                                <circle cx="-15" cy="0" r="12" fill="#c4b5fd" class="anim-spin"/>
+                                <circle cx="15" cy="-10" r="10" fill="#ddd6fe" class="anim-spin" style="animation-direction: reverse;"/>
+                                <text x="0" y="25" font-family="Arial" font-size="10" font-weight="bold" fill="#4c1d95" text-anchor="middle">100% CPU</text>
+                            </g>
+                            
+                            <text x="270" y="150" font-family="Arial" font-size="12" font-weight="bold" fill="#6d28d9" text-anchor="middle">Looks like normal traffic, but forces</text>
+                            <text x="270" y="170" font-family="Arial" font-size="12" font-weight="bold" fill="#6d28d9" text-anchor="middle">server to do heavy application processing.</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="p-6 min-h-[120px] flex items-center justify-center arabic-text">
+                    <div id="exp-3" class="text-xl text-gray-700 w-full leading-relaxed transition-opacity duration-300">
+                        <span class="text-gray-400 text-base">« اضغط على زر 'ابدأ الشرح' »</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-white rounded-lg shadow-md p-6 arabic-text">
+                <h3 class="text-lg font-semibold mb-3" dir="ltr">Q: Which DDoS attack technique abuses the TCP Three-Way Handshake by never sending the final ACK packet?</h3>
+                <div class="space-y-2" dir="ltr">
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>A) Smurf Attack</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="correct" class="form-radio h-5 w-5 text-blue-600">
+                        <span>B) SYN Flood</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition">
+                        <input type="radio" name="q3" value="wrong" class="form-radio h-5 w-5 text-blue-600">
+                        <span>C) Layer 7 DDoS</span>
+                    </label>
+                </div>
+                <button onclick="checkQuiz(3, 'B', 'في هجوم SYN Flood، يقوم المهاجم بإرسال طلبات اتصال (SYN) بكميات هائلة، ويقوم الخادم بحجز موارد (ذاكرة) للرد عليها والانتظار، ولكن المهاجم لا يكمل الاتصال أبداً، مما يؤدي لاستنزاف موارد الخادم بالكامل.')" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">تحقق</button>
+                <div id="feed-3" class="mt-4 p-4 rounded-lg hidden"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data for explanations (Arabic content corresponding to each step)
+        const explanations = {
+            1: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>الفكرة الأساسية (Interruption):</strong> الهدف الرئيسي من هجمات DoS أو DDoS ليس سرقة البيانات، بل هو <strong>مقاطعة وإيقاف المضيف (الخادم)</strong> عن العمل، إما بشكل مؤقت أو إلى أجل غير مسمى، عن طريق إغراقه بحركة مرور وهمية هائلة." },
+                { id: 2, text: "<strong>الأهداف النموذجية (Typical Targets):</strong> المهاجمون يختارون ضحاياهم بعناية. الأهداف المفضلة هي الخوادم الحيوية (Mission-critical)، البنوك، وبوابات الدفع ببطاقات الائتمان، لأن إيقافها يسبب خسائر مالية فادحة أو أضراراً جسيمة للسمعة." }
+            ],
+            2: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>هجوم حجب الخدمة (DoS):</strong> في هذا النوع، يتم الهجوم من نظام (جهاز) واحد فقط نحو الخادم المستهدف. هذا النوع أسهل في الاكتشاف والصد؛ حيث يمكن لجدار الحماية ببساطة حظر عنوان الـ IP الخاص بالمهاجم الوحيد." },
+                { id: 2, text: "<strong>هجوم حجب الخدمة الموزع (DDoS):</strong> هنا تكمن الخطورة؛ الهجوم ينطلق من أجهزة متعددة وموزعة جغرافياً (غالباً شبكة من الأجهزة المخترقة تسمى Botnet). تتجمع كل هذه الهجمات في نفس اللحظة نحو الخادم، مما يجعل عملية الحظر مستحيلة تقريباً ويؤدي لانهيار الخادم فوراً." }
+            ],
+            3: [
+                { id: 0, text: "<span class='text-gray-400 text-base'>« اضغط على زر 'الخطوة التالية' لتتبع المفاهيم »</span>" },
+                { id: 1, text: "<strong>هجوم السنافر (Smurf Attack):</strong> يعتمد على التضخيم (Amplification). يقوم المهاجم بتزوير عنوان الـ IP الخاص به ليطابق عنوان الضحية، ثم يرسل طلب 'Ping' لشبكة وسيطة (تسمح بالبث الجماعي). فتقوم مئات الأجهزة في تلك الشبكة بالرد على الضحية في نفس الوقت، مما يخنق اتصالها." },
+                { id: 2, text: "<strong>فيضان (SYN Flood):</strong> استغلال لآلية عمل بروتوكول TCP (المصافحة الثلاثية). المهاجم يرسل طلبات اتصال (SYN)، الخادم يرد ويحجز مساحة في الذاكرة وينتظر التأكيد، لكن المهاجم لا يرد أبداً. تتراكم الاتصالات 'نصف المفتوحة' حتى تستنفد موارد الخادم بالكامل ويتوقف عن الاستجابة للعملاء الحقيقيين." },
+                { id: 3, text: "<strong>هجوم الطبقة السابعة (Layer 7 DDoS):</strong> هجوم ذكي وخطير يزداد شيوعاً. بدلاً من إغراق الشبكة بالبيانات، يقوم المهاجم بإرسال طلبات تبدو طبيعية جداً (مثل طلب بحث معقد في قاعدة البيانات). هذا لا يستهلك سعة الشبكة (Bandwidth)، بل يستنزف معالج الخادم (CPU) وذاكرته (RAM) في معالجة هذه الطلبات الثقيلة." }
+            ]
+        };
+
+        const state = {
+            1: { current: 0, total: 2 },
+            2: { current: 0, total: 2 },
+            3: { current: 0, total: 3 }
+        };
+
+        function switchTab(tabIndex) {
+            // Update Buttons
+            for(let i=1; i<=3; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if(i === tabIndex) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('inactive');
+                }
+            }
+
+            // Update Content
+            for(let i=1; i<=3; i++) {
+                const content = document.getElementById(`tab-${i}`);
+                if(i === tabIndex) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            }
+        }
+
+        function advanceStep(tabIndex) {
+            let s = state[tabIndex];
+            s.current++;
+            
+            if (s.current > s.total) {
+                s.current = 1; // Reset
+                if(tabIndex === 2){
+                    // Reset health bar
+                    document.getElementById('t2-server').setAttribute('fill', '#3b82f6');
+                    document.getElementById('health-bar').setAttribute('width', '80');
+                    document.getElementById('health-bar').setAttribute('fill', '#10b981');
+                }
+            }
+
+            // Update Button Text
+            const btnText = document.querySelector(`#btn-next-${tabIndex} span`);
+            if (s.current === s.total) {
+                btnText.innerText = 'إعادة الشرح';
+            } else {
+                btnText.innerText = 'الخطوة التالية';
+            }
+
+            // Highlight English Text
+            for(let i=1; i<=5; i++) {
+                const textEl = document.getElementById(`t${tabIndex}-text-${i}`);
+                if(textEl) textEl.classList.remove('active');
+            }
+            // For complex slides, highlight logically mapped texts
+            if (tabIndex === 1) {
+                if (s.current === 1) { document.getElementById('t1-text-1').classList.add('active'); }
+                if (s.current === 2) { 
+                    document.getElementById('t1-text-2').classList.add('active');
+                    document.getElementById('t1-text-3').classList.add('active');
+                    document.getElementById('t1-text-4').classList.add('active');
+                }
+            } else if (tabIndex === 2) {
+                // Adjust health bar logic for visual effect in tab 2
+                if(s.current === 1) {
+                    document.getElementById('health-bar').setAttribute('width', '40');
+                    document.getElementById('health-bar').setAttribute('fill', '#f59e0b');
+                }
+                if(s.current === 2) {
+                    document.getElementById('health-bar').setAttribute('width', '5');
+                    document.getElementById('health-bar').setAttribute('fill', '#ef4444');
+                    document.getElementById('t2-server').setAttribute('fill', '#fca5a5');
+                }
+            } else if (tabIndex === 3) {
+                 if (s.current === 1) { document.getElementById('t3-text-1').classList.add('active'); }
+                 if (s.current === 2) { document.getElementById('t3-text-2').classList.add('active'); }
+                 if (s.current === 3) { document.getElementById('t3-text-3').classList.add('active'); }
+            }
+
+            // Update Arabic Text
+            const expBox = document.getElementById(`exp-${tabIndex}`);
+            expBox.style.opacity = 0;
+            setTimeout(() => {
+                expBox.innerHTML = explanations[tabIndex][s.current].text;
+                expBox.style.opacity = 1;
+            }, 300);
+
+            // Update SVG Classes
+            const svgContainer = document.getElementById(`svg-container-${tabIndex}`);
+            // Height adjustments based on tab
+            let hClass = tabIndex === 2 || tabIndex === 3 ? 'h-64' : 'h-56';
+            svgContainer.className = `w-full ${hClass} bg-gray-50 flex justify-center items-center relative border-b transition-all duration-500 step-${s.current}`;
+        }
+
+        function checkQuiz(tabIndex, correctValue, explanation) {
+            const selected = document.querySelector(`input[name="q${tabIndex}"]:checked`);
+            const feedbackBox = document.getElementById(`feed-${tabIndex}`);
+            
+            if (!selected) {
+                alert("الرجاء اختيار إجابة أولاً.");
+                return;
+            }
+
+            feedbackBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (selected.value === 'correct') {
+                feedbackBox.classList.add('bg-green-100', 'text-green-800');
+                feedbackBox.innerHTML = `<strong>إجابة صحيحة! 🎉</strong><br>الإجابة النموذجية: <strong>${document.querySelector(`input[name="q${tabIndex}"]:checked`).nextElementSibling.innerText}</strong>.<br>${explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'text-red-800');
+                feedbackBox.innerHTML = `<strong>إجابة خاطئة.</strong><br>الرجاء المحاولة مرة أخرى وتذكر المفاهيم المذكورة في الشرح التفاعلي.`;
+            }
+        }
+    </script>
+</body>
+</html>
